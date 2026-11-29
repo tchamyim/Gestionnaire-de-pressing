@@ -101,7 +101,9 @@ public sealed class CommunicationsController(AccessRepository repository, Client
             try { repository.UpdateCommunicationLog(logId, "échec", ex.Message); } catch { }
             TempData["Error"] = "Échec de l'envoi SMTP : " + ex.Message;
         }
-        return RedirectToAction(nameof(Index));
+        return input.ClientId is > 0
+            ? RedirectToAction("Details", "Clients", new { id = input.ClientId.Value })
+            : RedirectToAction(nameof(Index));
     }
 
     [HttpGet]
@@ -117,6 +119,17 @@ public sealed class CommunicationsController(AccessRepository repository, Client
             Messages = repository.GetClientMessages(clientId),
             Draft = new ClientMessageInput()
         });
+    }
+
+    [HttpGet]
+    public IActionResult WhatsAppContact(int clientId)
+    {
+        var client = repository.GetClient(clientId);
+        if (client is null) return NotFound();
+        var url = ClientCommunicationLinks.WhatsApp(
+            string.IsNullOrWhiteSpace(client.WhatsApp) ? client.Phone : client.WhatsApp,
+            ClientMessageTemplates.ClientContact(client));
+        return url is null ? BadRequest("Numéro WhatsApp absent ou invalide.") : Redirect(url);
     }
 
     [HttpPost, ValidateAntiForgeryToken]
@@ -172,6 +185,27 @@ public sealed class CommunicationsController(AccessRepository repository, Client
         return View(input);
     }
 
+    [HttpGet]
+    public IActionResult ComposeClient(int clientId)
+    {
+        var client = repository.GetClient(clientId);
+        if (client is null) return NotFound();
+        if (string.IsNullOrWhiteSpace(client.Email))
+        {
+            TempData["Error"] = "Ajoutez une adresse e-mail à la fiche du client avant de préparer son message.";
+            return RedirectToAction("Edit", "Clients", new { id = clientId });
+        }
+
+        var message = ClientMessageTemplates.WelcomeEmail(client);
+        var input = new FreeEmailInput { ClientId = clientId, Recipient = client.Email, Subject = message.Subject, Body = message.Body };
+        ViewBag.ClientName = client.FirstName + " " + client.LastName;
+        ViewBag.EmailConfigured = mailer.EmailConfigured;
+        ViewBag.FromAddress = mailer.GetEffectiveSettings().FromAddress;
+        ViewBag.MailtoUrl = ClientCommunicationLinks.Mailto(input.Recipient, input.Subject, input.Body);
+        ViewBag.GmailUrl = ClientCommunicationLinks.GmailCompose(input.Recipient, input.Subject, input.Body);
+        return View(input);
+    }
+
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Send(ComposeEmailInput input, CancellationToken cancellationToken)
     {
@@ -217,22 +251,30 @@ public sealed class CommunicationsController(AccessRepository repository, Client
     {
         var order = repository.GetOrderDetails(id);
         if (order is null) return NotFound();
-        var readyItems = order.Items.Where(item => item.ItemStatus == "prêt").ToList();
-        var message = readyItems.Count > 0
-            ? $"Bonjour {order.Client.FirstName}, vos {readyItems.Count} article(s) du ticket {order.Order.TicketNo} sont prêts chez Fresh & Care. Vous pouvez passer les retirer. À bientôt !"
-            : $"Bonjour {order.Client.FirstName}, nous vous contactons au sujet du ticket {order.Order.TicketNo} chez Fresh & Care. À bientôt !";
+        var readyItems = order.Items.Any(item => item.ItemStatus == "prêt");
+        var message = readyItems
+            ? ClientMessageTemplates.ReadyForPickup(order)
+            : ClientMessageTemplates.OrderUpdate(order);
         var url = ClientCommunicationLinks.WhatsApp(
             string.IsNullOrWhiteSpace(order.Client.WhatsApp) ? order.Client.Phone : order.Client.WhatsApp, message);
         return url is null ? BadRequest("Numéro WhatsApp absent ou invalide.") : Redirect(url);
     }
 
+    [HttpGet]
+    public IActionResult WhatsAppClient(int clientId)
+    {
+        var client = repository.GetClient(clientId);
+        if (client is null) return NotFound();
+        var url = ClientCommunicationLinks.WhatsApp(
+            string.IsNullOrWhiteSpace(client.WhatsApp) ? client.Phone : client.WhatsApp,
+            ClientMessageTemplates.ClientWelcome(client));
+        return url is null ? BadRequest("Numéro WhatsApp absent ou invalide.") : Redirect(url);
+    }
+
     private ComposeEmailInput MakeReadyEmail(OrderDetailViewModel order)
     {
-        var ready = order.Items.Where(item => item.ItemStatus == "prêt").ToList();
-        var itemList = string.Join("\n", ready.Select(item => $"• {item.CategoryName}{(string.IsNullOrWhiteSpace(item.Description) ? "" : " — " + item.Description)}"));
-        var subject = $"Vos vêtements sont prêts — ticket {order.Order.TicketNo}";
-        var body = $"Bonjour {order.Client.FirstName},\n\nNous vous informons que vos articles sont prêts à être retirés chez Fresh & Care.\n\nTicket : {order.Order.TicketNo}\nArticles prêts :\n{itemList}\n\nReste à payer : {order.Order.Remaining:N0} FCFA\n\nVous pouvez passer les récupérer pendant nos heures d’ouverture.\n\nFresh & Care — Propreté, Élégance, Confiance\nYaoundé";
-        return new ComposeEmailInput { OrderId = order.Order.OrderId, Recipient = order.Client.Email, Subject = subject, Body = body };
+        var text = ClientMessageTemplates.ReadyForPickup(order);
+        return new ComposeEmailInput { OrderId = order.Order.OrderId, Recipient = order.Client.Email, Subject = $"Vos vêtements sont prêts — ticket {order.Order.TicketNo}", Body = text };
     }
 
     private void PrepareCompose(ComposeEmailInput input, string clientName)
@@ -240,6 +282,7 @@ public sealed class CommunicationsController(AccessRepository repository, Client
         ViewBag.ClientName = clientName;
         ViewBag.TicketNo = repository.GetOrderDetails(input.OrderId)?.Order.TicketNo ?? "—";
         ViewBag.EmailConfigured = mailer.EmailConfigured;
+        ViewBag.FromAddress = mailer.GetEffectiveSettings().FromAddress;
         ViewBag.MailtoUrl = ClientCommunicationLinks.Mailto(input.Recipient, input.Subject, input.Body);
         ViewBag.GmailUrl = ClientCommunicationLinks.GmailCompose(input.Recipient, input.Subject, input.Body);
     }

@@ -35,13 +35,16 @@
             stoppedMessage: "Vous pouvez reprendre depuis le début quand vous le souhaitez.",
             presentation: [
                 "Bonjour, grand professeur. Je vais vous présenter Fresh & Care, mon application de gestion pour un pressing.",
-                "Sur cet accueil, le gérant accède à son espace de travail et chaque client peut ouvrir son espace personnel pour suivre ses vêtements.",
-                "Le tableau de bord rassemble les informations importantes : les clients, les tickets en cours, les articles prêts, les impayés et le solde de caisse.",
-                "Pour chaque dépôt, le gérant enregistre les vêtements et leur tarif. L’atelier met ensuite à jour le traitement de chaque article jusqu’à son retrait.",
-                "La messagerie permet de répondre aux clients. Le pressing peut aussi préparer des notifications et suivre les consommables ainsi que sa grille tarifaire.",
-                "Les rapports présentent les encaissements et la clôture de caisse. Dans l’espace client, chacun retrouve ses tickets, ses articles prêts, ses paiements et son solde.",
-                "Naya accueille le client par son prénom, répond aux questions de suivi et peut prononcer une phrase. La voix est générée directement sur cet appareil.",
-                "Fresh & Care accompagne le linge de son dépôt jusqu’à sa remise, avec un suivi clair et un accueil attentionné.",
+                "Depuis la page d’accueil, l’administrateur ouvre l’espace de gestion, chaque employé entre avec son compte personnel et son rôle, et le client accède à son propre suivi.",
+                "Le tableau de bord présente les clients, les tickets en cours, les vêtements prêts, les montants dus et la caisse. L’identifiant permanent du client rassemble tout son historique.",
+                "À chaque dépôt, l’accueil crée un ticket et détaille les vêtements. L’atelier suit chaque article pendant le lavage, la finition et le contrôle qualité, jusqu’au retrait.",
+                "Les employés peuvent attribuer les missions de collecte et de livraison, enregistrer leur progression et signaler un incident ou une réclamation.",
+                "La caisse enregistre les paiements et les reçus. Les rapports présentent les encaissements et la clôture quotidienne.",
+                "La messagerie regroupe les échanges. Les messages WhatsApp s’ouvrent en brouillon à relire. Les e-mails utilisent les paramètres SMTP de l’espace messagerie et affichent l’adresse d’envoi configurée.",
+                "Les responsables suivent le stock et ses alertes, ajustent la grille tarifaire et consultent le journal d’activité pour retrouver les opérations de l’équipe.",
+                "Dans son espace personnel, le client consulte ses tickets, les vêtements prêts, les paiements et le solde de son compte.",
+                "Naya explique chaque écran en français ou en anglais. Elle peut ouvrir l’enregistrement d’un client, remplir les coordonnées reconnues et attendre votre confirmation avant la sauvegarde.",
+                "Fresh & Care suit chaque vêtement de son dépôt jusqu’à sa remise, avec des comptes attribués, un historique clair et une attention portée au client.",
                 "Merci, grand professeur, pour votre attention !"
             ]
         },
@@ -64,13 +67,16 @@
             stoppedMessage: "You can restart the presentation whenever you like.",
             presentation: [
                 "Good day, Professor. I’m going to present Fresh & Care, my laundry and dry-cleaning management application.",
-                "On this welcome screen, managers open their workspace, while customers enter their personal space to follow their garments.",
-                "The dashboard brings key information together: customers, active tickets, ready items, unpaid balances and cash on hand.",
-                "For each drop-off, the manager records the garments and their prices. The workshop updates each item’s progress until collection.",
-                "The inbox keeps customer conversations organized. Notifications can be prepared, and stock levels and prices can be maintained.",
-                "Reports summarize payments and the daily cash closing. In the customer portal, each person can find tickets, ready items, payments and their balance.",
-                "Naya welcomes each customer by name, answers tracking questions and can read a phrase aloud. Her voice is generated on this device.",
-                "Fresh & Care follows each garment from drop-off to collection with clear tracking and considerate service.",
+                "From this welcome page, the administrator opens the management space, every employee signs in with a personal account and role, and customers access their own tracking portal.",
+                "The dashboard shows customers, active tickets, ready garments, outstanding balances and cash. A permanent customer ID keeps the full history together.",
+                "Reception creates a ticket for each drop-off and lists the garments. The workshop follows every item through washing, finishing and quality control until pickup.",
+                "Employees can assign collection and delivery missions, update their progress and report an incident or customer complaint.",
+                "The cashier records payments and receipts. Reports summarize payments and the daily closing.",
+                "The inbox keeps conversations together. WhatsApp opens a draft for review. Email uses the SMTP settings in the inbox and shows the configured sender address.",
+                "Managers can track supplies and reorder alerts, update the price list and consult the activity log to review team operations.",
+                "In a personal portal, each customer can check tickets, ready garments, payments and account balance.",
+                "Naya explains every screen in French or English. She can open customer registration, fill recognized details and wait for your confirmation before saving.",
+                "Fresh & Care tracks garments from drop-off to collection with personal accounts, a clear history and attentive customer service.",
                 "Thank you, Professor, for your attention!"
             ]
         }

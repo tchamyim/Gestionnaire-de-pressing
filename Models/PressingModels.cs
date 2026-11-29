@@ -487,6 +487,7 @@ public sealed class PortalLoginInput
 
 public sealed class AdminLoginInput
 {
+    [Required] public string Mode { get; set; } = "admin";
     [Required, EmailAddress] public string Email { get; set; } = "";
     [Required] public string Password { get; set; } = "";
 }

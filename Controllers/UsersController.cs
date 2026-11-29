@@ -24,6 +24,8 @@ public sealed class UsersController(AccessRepository repository) : Controller
     [HttpPost, ValidateAntiForgeryToken]
     public IActionResult Create(StaffUserInput input)
     {
+        if (input.RoleCodes.Contains("super_admin", StringComparer.Ordinal))
+            ModelState.AddModelError(nameof(input.RoleCodes), "Le compte administrateur unique est réservé au compte principal Fresh & Care.");
         input.RoleCodes = ValidRoles(input.RoleCodes);
         if (input.RoleCodes.Count == 0) ModelState.AddModelError(nameof(input.RoleCodes), "Choisissez au moins un rôle valide.");
         if (string.IsNullOrWhiteSpace(input.Password) || input.Password.Length < 12) ModelState.AddModelError(nameof(input.Password), "Choisissez un mot de passe d’au moins 12 caractères.");
@@ -48,7 +50,7 @@ public sealed class UsersController(AccessRepository repository) : Controller
     {
         var user = repository.GetStaffUser(id);
         if (user is null) return NotFound();
-        PrepareRoles(user.RoleCodes);
+        PrepareRoles(user.RoleCodes, user.RoleCodes.Contains("super_admin", StringComparer.Ordinal));
         return View(new StaffUserInput { Id = user.Id, DisplayName = user.DisplayName, Email = user.Email, IsActive = user.IsActive, RoleCodes = user.RoleCodes });
     }
 
@@ -56,12 +58,15 @@ public sealed class UsersController(AccessRepository repository) : Controller
     public IActionResult Edit(int id, StaffUserInput input)
     {
         if (id != input.Id) return BadRequest();
-        input.RoleCodes = ValidRoles(input.RoleCodes);
+        var before = repository.GetStaffUser(id);
+        if (before is null) return NotFound();
+        var isExistingAdministrator = before.RoleCodes.Contains("super_admin", StringComparer.Ordinal);
+        if (!isExistingAdministrator && input.RoleCodes.Contains("super_admin", StringComparer.Ordinal))
+            ModelState.AddModelError(nameof(input.RoleCodes), "Le rôle administrateur ne peut pas être attribué à un compte employé.");
+        input.RoleCodes = ValidRoles(input.RoleCodes, isExistingAdministrator);
         if (input.RoleCodes.Count == 0) ModelState.AddModelError(nameof(input.RoleCodes), "Un compte actif doit avoir au moins un rôle.");
         if (!string.IsNullOrWhiteSpace(input.Password) && input.Password.Length < 12)
             ModelState.AddModelError(nameof(input.Password), "Le nouveau mot de passe doit contenir au moins 12 caractères.");
-        var before = repository.GetStaffUser(id);
-        if (before is null) return NotFound();
         var actorId = CurrentUserId();
         var removesLastAdmin = before.IsActive && before.RoleCodes.Contains("super_admin", StringComparer.Ordinal) &&
                               (!input.IsActive || !input.RoleCodes.Contains("super_admin", StringComparer.Ordinal));
@@ -69,7 +74,7 @@ public sealed class UsersController(AccessRepository repository) : Controller
             ModelState.AddModelError(nameof(input.RoleCodes), "Gardez au moins un administrateur général actif.");
         if (id == actorId && !input.IsActive)
             ModelState.AddModelError(nameof(input.IsActive), "Vous ne pouvez pas désactiver votre propre compte.");
-        if (!ModelState.IsValid) { PrepareRoles(input.RoleCodes); return View(input); }
+        if (!ModelState.IsValid) { PrepareRoles(input.RoleCodes, isExistingAdministrator); return View(input); }
 
         try
         {
@@ -85,7 +90,7 @@ public sealed class UsersController(AccessRepository repository) : Controller
         catch (Exception ex)
         {
             ModelState.AddModelError(string.Empty, ex.Message);
-            PrepareRoles(input.RoleCodes);
+            PrepareRoles(input.RoleCodes, isExistingAdministrator);
             return View(input);
         }
     }
@@ -110,14 +115,16 @@ public sealed class UsersController(AccessRepository repository) : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    private void PrepareRoles(IEnumerable<string>? selected = null)
+    private void PrepareRoles(IEnumerable<string>? selected = null, bool allowAdministratorRole = false)
     {
-        ViewBag.RoleCatalog = StaffRoleCatalog.All;
+        ViewBag.RoleCatalog = StaffRoleCatalog.All.Where(role => allowAdministratorRole || role.Code != "super_admin").ToList();
         ViewBag.SelectedRoles = (selected ?? []).ToHashSet(StringComparer.Ordinal);
     }
 
-    private static List<string> ValidRoles(IEnumerable<string>? codes) => (codes ?? [])
-        .Where(StaffRoleCatalog.IsKnown).Distinct(StringComparer.Ordinal).ToList();
+    private static List<string> ValidRoles(IEnumerable<string>? codes, bool allowAdministratorRole = false) => (codes ?? [])
+        .Where(StaffRoleCatalog.IsKnown)
+        .Where(code => allowAdministratorRole || code != "super_admin")
+        .Distinct(StringComparer.Ordinal).ToList();
 
     private int CurrentUserId() => int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : 0;
 }

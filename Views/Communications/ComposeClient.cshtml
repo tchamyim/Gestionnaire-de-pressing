@@ -1,0 +1,23 @@
+@model FreeEmailInput
+@{
+    ViewData["Title"] = "Bienvenue chez Fresh & Care";
+}
+<div class="page-heading"><div><span class="eyebrow">ACCUEIL CLIENT</span><h1>Préparer l’e-mail de bienvenue</h1><p>Message pour @ViewBag.ClientName · identifiant client #@Model.ClientId</p></div><a class="button button-outline" asp-controller="Clients" asp-action="Details" asp-route-id="@Model.ClientId">← Retour à la fiche</a></div>
+<div class="compose-layout">
+    <section class="panel compose-panel">
+        <p class="notice notice-soft">Expéditeur : <strong>@ViewBag.FromAddress</strong> · Fresh &amp; Care</p>
+        <form asp-action="SendFreeEmail" method="post" class="compose-form">
+            <input asp-for="ClientId" type="hidden" />
+            <div class="field"><label asp-for="Recipient">Adresse e-mail du client</label><input asp-for="Recipient" autocomplete="email"/><span asp-validation-for="Recipient"></span></div>
+            <div class="field"><label asp-for="Subject">Objet</label><input asp-for="Subject"/><span asp-validation-for="Subject"></span></div>
+            <div class="field"><label asp-for="Body">Message</label><textarea asp-for="Body" rows="12"></textarea><span asp-validation-for="Body"></span></div>
+            <div class="compose-actions">
+                @if (ViewBag.EmailConfigured is true) { <button class="button button-primary" type="submit">Envoyer par Fresh &amp; Care</button> }
+                else { <button class="button button-primary" type="submit" disabled title="Configurez le SMTP pour activer l’envoi direct">Envoi direct non configuré</button> }
+                <a class="button button-outline" href="@ViewBag.GmailUrl" target="_blank" rel="noopener">Ouvrir Gmail</a>
+                <a class="button button-soft" href="@ViewBag.MailtoUrl">Autre messagerie</a>
+            </div>
+            <p class="field-hint">Vérifiez le texte puis confirmez l’envoi. Si le SMTP n’est pas configuré, ouvrez le brouillon dans Gmail ou votre messagerie.</p>
+        </form>
+    </section>
+</div>

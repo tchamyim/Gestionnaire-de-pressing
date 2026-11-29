@@ -2,7 +2,7 @@
 @{
     ViewData["Title"] = "Conversation client";
     var waPhone = string.IsNullOrWhiteSpace(Model.Client.WhatsApp) ? Model.Client.Phone : Model.Client.WhatsApp;
-    var waLink = ClientCommunicationLinks.WhatsApp(waPhone, $"Bonjour {Model.Client.FirstName}, nous vous écrivons au sujet de votre pressing Fresh & Care. À bientôt !");
+    var waLink = ClientCommunicationLinks.WhatsApp(waPhone, ClientMessageTemplates.ClientContact(Model.Client));
     var hasEmail = !string.IsNullOrWhiteSpace(Model.Client.Email);
 }
 <div class="page-heading">

@@ -27,6 +27,7 @@ public sealed class ClientsController(AccessRepository repository) : Controller
         var hash = _hasher.HashPassword(client, pin);
         var id = repository.CreateClient(input, hash);
         TempData["PortalPin"] = pin;
+        TempData["NayaClientCreated"] = true;
         TempData["Success"] = "Fiche client enregistrée. Remettez le code d’accès affiché ci-dessous au client.";
         return RedirectToAction(nameof(Details), new { id });
     }
@@ -39,6 +40,7 @@ public sealed class ClientsController(AccessRepository repository) : Controller
         ViewBag.Orders = repository.GetOrderSummaries(id);
         ViewBag.History = repository.GetClientHistory(id);
         ViewBag.PortalPin = TempData["PortalPin"] as string;
+        ViewBag.NayaClientCreated = TempData["NayaClientCreated"] is true;
         return View(client);
     }
 

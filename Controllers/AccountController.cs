@@ -39,13 +39,14 @@ public sealed class AccountController(AccessRepository repository, IConfiguratio
     }
 
     [AllowAnonymous, HttpGet]
-    public IActionResult Login()
+    public IActionResult Login(string? mode = null)
     {
         if (User.Identity?.IsAuthenticated == true)
             return RedirectToAction(User.IsInRole("client") ? "Index" : nameof(StaffHome), User.IsInRole("client") ? "Portal" : "Account");
+        mode = string.Equals(mode, "staff", StringComparison.OrdinalIgnoreCase) ? "staff" : "admin";
         return repository.AdminCount() == 0
             ? RedirectToAction(nameof(Setup))
-            : View(new AdminLoginInput { Email = configuration["InitialAdminEmail"] ?? "" });
+            : View(new AdminLoginInput { Mode = mode, Email = mode == "admin" ? configuration["InitialAdminEmail"] ?? "" : "" });
     }
 
     [AllowAnonymous, HttpPost]
@@ -61,10 +62,20 @@ public sealed class AccountController(AccessRepository repository, IConfiguratio
         catch (AntiforgeryValidationException) { return BadRequest(); }
 
         if (!ModelState.IsValid) return View(input);
+        input.Mode = string.Equals(input.Mode, "staff", StringComparison.OrdinalIgnoreCase) ? "staff" : "admin";
         var account = repository.FindAdmin(input.Email);
         if (account is null || _hasher.VerifyHashedPassword(account, account.PasswordHash, input.Password) == PasswordVerificationResult.Failed)
         {
             ModelState.AddModelError(string.Empty, "Adresse e-mail ou mot de passe incorrect.");
+            return View(input);
+        }
+        account.RoleCodes = repository.GetAdminRoles(account.Id);
+        var isAdministrator = account.RoleCodes.Contains("super_admin", StringComparer.Ordinal);
+        if ((input.Mode == "admin") != isAdministrator)
+        {
+            ModelState.AddModelError(string.Empty, input.Mode == "admin"
+                ? "Utilisez l’accès Équipe pour vous connecter avec votre compte employé."
+                : "Ce compte est réservé à l’administrateur. Choisissez l’accès Administrateur.");
             return View(input);
         }
         await SignInStaff(account);
