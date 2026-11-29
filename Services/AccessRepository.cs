@@ -126,10 +126,13 @@ public sealed class AccessRepository
         EnsureColumn(connection, "ALTER TABLE [OrderItems] ADD COLUMN [StorageLocation] TEXT(60)");
         EnsureColumn(connection, "ALTER TABLE [OrderItems] ADD COLUMN [AssignedToUserID] LONG");
         EnsureColumn(connection, "ALTER TABLE [AdminUsers] ADD COLUMN [DisplayName] TEXT(120)");
+        var adminActiveColumnExisted = HasColumn(connection, "AdminUsers", "IsActive");
         EnsureColumn(connection, "ALTER TABLE [AdminUsers] ADD COLUMN [IsActive] YESNO");
         EnsureColumn(connection, "ALTER TABLE [Clients] ADD COLUMN [Address] TEXT(255)");
         Execute(connection, null, "UPDATE [AdminUsers] SET [DisplayName]=[Email] WHERE [DisplayName] IS NULL OR [DisplayName]=''");
-        Execute(connection, null, "UPDATE [AdminUsers] SET [IsActive]=True WHERE [IsActive] IS NULL");
+        Execute(connection, null, adminActiveColumnExisted
+            ? "UPDATE [AdminUsers] SET [IsActive]=True WHERE [IsActive] IS NULL"
+            : "UPDATE [AdminUsers] SET [IsActive]=True");
         SeedLegacyStaffRoles();
 
         SetDefaultSetting(connection, "Brand", "Fresh & Care");
@@ -320,6 +323,17 @@ public sealed class AccessRepository
     {
         try { using var cmd = connection.CreateCommand(); cmd.CommandText = alterSql; cmd.ExecuteNonQuery(); }
         catch { /* Column already exists */ }
+    }
+
+    private static bool HasColumn(OdbcConnection connection, string tableName, string columnName)
+    {
+        try
+        {
+            using var command = new OdbcCommand($"SELECT TOP 1 [{columnName}] FROM [{tableName}]", connection);
+            using var reader = command.ExecuteReader();
+            return true;
+        }
+        catch (OdbcException) { return false; }
     }
 
     private static void EnsureIndex(OdbcConnection connection, string name, string createSql)
