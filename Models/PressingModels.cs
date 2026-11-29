@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Globalization;
+using Microsoft.AspNetCore.Http;
 
 namespace Pressings.Models;
 
@@ -338,11 +339,15 @@ public sealed class OrderSummary
 public sealed class OrderItemInput
 {
     public int CategoryId { get; set; }
-    [Range(1, 100)] public int Quantity { get; set; } = 1;
+    [Range(1, 1, ErrorMessage = "Ajoutez chaque vêtement sur sa propre ligne pour conserver sa photo et son matricule.")] public int Quantity { get; set; } = 1;
+    [StringLength(60)] public string? GarmentCode { get; set; }
     public string? Description { get; set; }
     public string? ConditionNotes { get; set; }
     public string? ExpectedPickup { get; set; }
     public string Service { get; set; } = "normal";
+    public IFormFile? Photo { get; set; }
+    public byte[]? PhotoData { get; set; }
+    public string? PhotoContentType { get; set; }
 }
 
 public sealed class NewOrderInput
@@ -359,8 +364,10 @@ public sealed class OrderItemViewModel
 {
     public int ItemId { get; set; }
     public string CategoryName { get; set; } = "";
+    public string GarmentCode { get; set; } = "";
     public string Description { get; set; } = "";
     public string ConditionNotes { get; set; } = "";
+    public bool HasPhoto { get; set; }
     public string StorageLocation { get; set; } = "";
     public int? AssignedToUserId { get; set; }
     public string AssignedToName { get; set; } = "";
@@ -372,6 +379,8 @@ public sealed class OrderItemViewModel
     public DateTime? ExpectedPickupAt { get; set; }
     public DateTime? WithdrawnAt { get; set; }
 }
+
+public sealed record GarmentPhotoData(byte[] Bytes, string ContentType);
 
 public sealed class AssignOrderItemInput
 {
@@ -440,7 +449,7 @@ public sealed class InventoryItemInput
 public sealed class InventoryMovementInput
 {
     [Required] public string Direction { get; set; } = "entrée";
-    [Range(typeof(decimal), "0.001", "1000000")] public decimal Quantity { get; set; }
+    [Range(typeof(decimal), "0.001", "1000000", ParseLimitsInInvariantCulture = true)] public decimal Quantity { get; set; }
     [Range(0, 100000000)] public decimal? UnitCost { get; set; }
     [Required, StringLength(150)] public string Reason { get; set; } = "";
 }
