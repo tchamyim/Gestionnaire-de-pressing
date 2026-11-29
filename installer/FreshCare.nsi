@@ -3,10 +3,10 @@ Unicode true
 !include "LogicLib.nsh"
 
 !define APP_NAME "Fresh & Care"
-!define APP_VERSION "1.0.5"
+!define APP_VERSION "1.0.8"
 !define APP_PUBLISHER "Fresh & Care"
 !define APP_EXE "Pressings.Desktop.exe"
-!define APP_DIR "payload"
+!define APP_DIR "..\release\FreshCare"
 !define APP_ICON "FreshCare.ico"
 !define APP_UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\FreshCare"
 
@@ -21,9 +21,9 @@ ShowInstDetails show
 ShowUninstDetails show
 BrandingText "Fresh & Care"
 
-VIProductVersion "1.0.5.0"
+VIProductVersion "1.0.8.0"
 VIAddVersionKey "ProductName" "Fresh & Care"
-VIAddVersionKey "ProductVersion" "1.0.5"
+VIAddVersionKey "ProductVersion" "1.0.8"
 VIAddVersionKey "FileDescription" "Installation de Fresh & Care"
 VIAddVersionKey "CompanyName" "Fresh & Care"
 

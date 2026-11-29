@@ -8,7 +8,7 @@ using Pressings.Services;
 
 namespace Pressings.Controllers;
 
-[Authorize(Roles = "staff")]
+[Authorize(Policy = StaffPolicies.ClientManagement)]
 public sealed class ClientsController(AccessRepository repository) : Controller
 {
     private readonly PasswordHasher<PortalAccount> _hasher = new();
@@ -27,6 +27,7 @@ public sealed class ClientsController(AccessRepository repository) : Controller
         var hash = _hasher.HashPassword(client, pin);
         var id = repository.CreateClient(input, hash);
         TempData["PortalPin"] = pin;
+        TempData["NayaClientCreated"] = true;
         TempData["Success"] = "Fiche client enregistrée. Remettez le code d’accès affiché ci-dessous au client.";
         return RedirectToAction(nameof(Details), new { id });
     }
@@ -39,6 +40,7 @@ public sealed class ClientsController(AccessRepository repository) : Controller
         ViewBag.Orders = repository.GetOrderSummaries(id);
         ViewBag.History = repository.GetClientHistory(id);
         ViewBag.PortalPin = TempData["PortalPin"] as string;
+        ViewBag.NayaClientCreated = TempData["NayaClientCreated"] is true;
         return View(client);
     }
 
@@ -47,7 +49,7 @@ public sealed class ClientsController(AccessRepository repository) : Controller
     {
         var client = repository.GetClient(id);
         if (client is null) return NotFound();
-        return View(new ClientInput { FirstName = client.FirstName, LastName = client.LastName, Phone = client.Phone, WhatsApp = client.WhatsApp, Email = client.Email });
+        return View(new ClientInput { FirstName = client.FirstName, LastName = client.LastName, Phone = client.Phone, WhatsApp = client.WhatsApp, Email = client.Email, Address = client.Address });
     }
 
     [HttpPost, ValidateAntiForgeryToken]

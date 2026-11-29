@@ -2,7 +2,7 @@
     ViewData["Title"] = "Bienvenue";
 }
 
-<div class="auth-card role-choice landing-card">
+<div class="auth-card role-choice landing-card landing-home">
     <div class="landing-hero">
         <div class="landing-logo-wrap">
             <img class="landing-logo" src="~/img/fresh-care-logo.png" alt="Fresh &amp; Care Pressing" />
@@ -33,11 +33,19 @@
     </div>
 
     <div class="role-choice-grid">
-        <a class="role-choice-card-v2 role-manager-v2" asp-controller="Account" asp-action="@ViewBag.ManagerAccessAction">
-            <span class="role-icon-v2">🔑</span>
+        <a class="role-choice-card-v2 role-manager-v2" asp-controller="Account" asp-action="@ViewBag.ManagerAccessAction" asp-route-mode="admin">
+            <span class="role-icon-v2">🛡️</span>
             <span>
-                <strong>Espace gérant</strong>
-                <small>Clients, dépôts, atelier, caisse et factures</small>
+                <strong>Espace administrateur</strong>
+                <small>Accès complet · fresh.care@gmail.com</small>
+            </span>
+            <span class="role-arrow-v2">›</span>
+        </a>
+        <a class="role-choice-card-v2 role-manager-v2" asp-controller="Account" asp-action="Login" asp-route-mode="staff">
+            <span class="role-icon-v2">👥</span>
+            <span>
+                <strong>Espace équipe</strong>
+                <small>Connexion personnelle selon votre poste</small>
             </span>
             <span class="role-arrow-v2">›</span>
         </a>
@@ -51,6 +59,25 @@
         </a>
     </div>
 
-    <p class="auth-help">Les deux espaces partagent la même base de données en temps réel.</p>
+    <p class="auth-help">L’administrateur et chaque employé accèdent à la même base de données selon leurs droits.</p>
+
+    <section class="landing-features" aria-labelledby="landing-features-title">
+        <span class="eyebrow">VOTRE PRESSING, DE BOUT EN BOUT</span>
+        <h2 id="landing-features-title">Les fonctionnalités Fresh &amp; Care</h2>
+        <p class="landing-features-intro">Faites défiler cette page pour découvrir les espaces et les outils disponibles.</p>
+        <div class="landing-features-grid">
+            <article class="landing-feature-card"><span>👥</span><div><strong>Équipe et accès par rôle</strong><p>Un compte personnel par employé, des droits liés au poste et un journal des actions.</p></div></article>
+            <article class="landing-feature-card"><span>🪪</span><div><strong>Dossier client permanent</strong><p>Un identifiant client unique rassemble ses coordonnées, ses dépôts et ses échanges.</p></div></article>
+            <article class="landing-feature-card"><span>🧺</span><div><strong>Dépôts et suivi atelier</strong><p>Chaque dépôt reçoit un ticket. Les articles avancent par étapes jusqu’au contrôle qualité et au retrait.</p></div></article>
+            <article class="landing-feature-card"><span>💳</span><div><strong>Paiements et caisse</strong><p>Enregistrez les paiements, produisez les reçus et consultez les rapports de clôture.</p></div></article>
+            <article class="landing-feature-card"><span>🚚</span><div><strong>Collectes et livraisons</strong><p>Créez des missions, attribuez-les à un livreur et suivez leur progression.</p></div></article>
+            <article class="landing-feature-card"><span>✉️</span><div><strong>Messages clients</strong><p>Gardez les conversations dans l’application et préparez des brouillons WhatsApp ou e-mail à vérifier.</p></div></article>
+            <article class="landing-feature-card"><span>📦</span><div><strong>Stock et tarifs</strong><p>Suivez les consommables, les seuils d’alerte et les prix des prestations.</p></div></article>
+            <article class="landing-feature-card"><span>⚠️</span><div><strong>Incidents et historique</strong><p>Consignez les réclamations, les reprises et les opérations pour faciliter le suivi de l’équipe.</p></div></article>
+            <article class="landing-feature-card"><span>🗣️</span><div><strong>Naya, guide bilingue</strong><p>Elle explique chaque écran, comprend des commandes vocales et aide à préparer une fiche client en français ou en anglais.</p></div></article>
+            <article class="landing-feature-card"><span>📱</span><div><strong>Espace client</strong><p>Chaque client consulte ses tickets, ses vêtements prêts, ses paiements et son solde.</p></div></article>
+        </div>
+        <p class="landing-features-note">Les courriels directs utilisent les réglages SMTP de l’espace Messagerie. WhatsApp s’ouvre avec un brouillon que l’employé peut relire avant de l’envoyer.</p>
+    </section>
 </div>
 <script src="~/js/naya-presentation.js" asp-append-version="true"></script>

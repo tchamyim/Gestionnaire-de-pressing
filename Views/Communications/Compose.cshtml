@@ -8,6 +8,7 @@
         <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
         <form asp-action="Send" method="post" class="compose-form">
             <input asp-for="OrderId" type="hidden" />
+            <div class="notice notice-soft">Expéditeur : <strong>@ViewBag.FromAddress</strong> · Fresh &amp; Care</div>
             <div class="field"><label asp-for="Recipient">Adresse e-mail du client</label><input asp-for="Recipient" autocomplete="email"/><span asp-validation-for="Recipient"></span></div>
             <div class="field"><label asp-for="Subject">Objet</label><input asp-for="Subject"/><span asp-validation-for="Subject"></span></div>
             <div class="field"><label asp-for="Body">Message</label><textarea asp-for="Body" rows="12"></textarea><span asp-validation-for="Body"></span></div>

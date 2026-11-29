@@ -51,7 +51,7 @@ public partial class MainWindow : Window
             Directory.CreateDirectory(webViewData);
             var webViewEnvironment = await CoreWebView2Environment.CreateAsync(userDataFolder: webViewData);
             await Browser.EnsureCoreWebView2Async(webViewEnvironment);
-            if (onlineUrl is null) await ClearLocalAntiforgeryCookies();
+            await ClearStartupSessionCookies();
             Browser.CoreWebView2.Settings.AreDevToolsEnabled = false;
             Browser.CoreWebView2.Settings.AreDefaultContextMenusEnabled = false;
             Browser.CoreWebView2.DownloadStarting += OnDownloadStarting;
@@ -59,7 +59,7 @@ public partial class MainWindow : Window
             Browser.CoreWebView2.NavigationCompleted += OnNavigationCompleted;
             Browser.CoreWebView2.WebResourceResponseReceived += OnWebResourceResponseReceived;
             Browser.CoreWebView2.ProcessFailed += (_, args) => Log($"WebView2 arrêté. Type={args.ProcessFailedKind}; raison={args.Reason}");
-            Browser.Source = new Uri(_appUrl);
+            Browser.Source = new Uri(_appUrl.TrimEnd('/') + "/?welcome=true");
         }
         catch (Exception ex)
         {
@@ -115,9 +115,34 @@ public partial class MainWindow : Window
             }
         }
         if (string.IsNullOrWhiteSpace(configured)) return null;
-        if (!Uri.TryCreate(configured, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps)
-            throw new InvalidOperationException("OnlineUrl doit être une adresse HTTPS sécurisée.");
+        if (!Uri.TryCreate(configured, UriKind.Absolute, out var uri) ||
+            (uri.Scheme != Uri.UriSchemeHttps && !(uri.Scheme == Uri.UriSchemeHttp && IsPrivateNetworkHost(uri.Host))))
+            throw new InvalidOperationException("OnlineUrl doit être une adresse HTTPS ou une adresse HTTP privée du réseau local.");
         return uri.ToString().TrimEnd('/');
+    }
+
+    private static bool IsPrivateNetworkHost(string host)
+    {
+        if (!IPAddress.TryParse(host, out var address))
+        {
+            var name = host.TrimEnd('.');
+            return name.Equals("localhost", StringComparison.OrdinalIgnoreCase) ||
+                   name.EndsWith(".local", StringComparison.OrdinalIgnoreCase) ||
+                   name.EndsWith(".lan", StringComparison.OrdinalIgnoreCase) ||
+                   (!name.Contains('.') && !string.IsNullOrWhiteSpace(name));
+        }
+
+        if (IPAddress.IsLoopback(address) || address.IsIPv6LinkLocal || address.IsIPv6SiteLocal) return true;
+        var bytes = address.GetAddressBytes();
+        if (address.AddressFamily == AddressFamily.InterNetwork)
+        {
+            return bytes[0] == 10 ||
+                   (bytes[0] == 172 && bytes[1] is >= 16 and <= 31) ||
+                   (bytes[0] == 192 && bytes[1] == 168) ||
+                   (bytes[0] == 169 && bytes[1] == 254);
+        }
+
+        return address.AddressFamily == AddressFamily.InterNetworkV6 && bytes.Length > 0 && (bytes[0] & 0xFE) == 0xFC;
     }
 
     private static string? FindProjectRoot()
@@ -150,15 +175,17 @@ public partial class MainWindow : Window
         return database;
     }
 
-    private async Task ClearLocalAntiforgeryCookies()
+    private async Task ClearStartupSessionCookies()
     {
-        var cookies = await Browser.CoreWebView2.CookieManager.GetCookiesAsync(_localUrl);
-        var antiforgeryCookies = cookies.Where(cookie =>
+        var cookies = await Browser.CoreWebView2.CookieManager.GetCookiesAsync(_appUrl);
+        var sessionCookies = cookies.Where(cookie =>
+            string.Equals(cookie.Name, "FreshCare.Session", StringComparison.OrdinalIgnoreCase) ||
+            cookie.Name.StartsWith(".AspNetCore.Cookies", StringComparison.OrdinalIgnoreCase) ||
             cookie.Name.StartsWith("FreshCare.Antiforgery", StringComparison.OrdinalIgnoreCase) ||
             cookie.Name.StartsWith(".AspNetCore.Antiforgery.", StringComparison.OrdinalIgnoreCase)).ToList();
-        foreach (var cookie in antiforgeryCookies)
+        foreach (var cookie in sessionCookies)
             Browser.CoreWebView2.CookieManager.DeleteCookie(cookie);
-        Log($"Jetons anti-CSRF locaux renouvelés au démarrage. Cookies supprimés={antiforgeryCookies.Count}");
+        Log($"Session précédente fermée pour afficher l’accueil au démarrage. Cookies de session/validation renouvelés={sessionCookies.Count}");
     }
 
     private void StartBackend(string? projectRoot, string databasePath)
