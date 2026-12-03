@@ -10,6 +10,7 @@
 @{
     var activeController = ViewContext.RouteData.Values["controller"]?.ToString();
     var activeAction = ViewContext.RouteData.Values["action"]?.ToString();
+    var emailSettingsSelected = Context.Request.Query["settings"] == "email";
 }
 <body class="@(User.Identity?.IsAuthenticated == true ? "app-page" : "auth-page")">
     @if (User.IsInRole("staff"))
@@ -23,6 +24,7 @@
                     @if (User.IsInRole("super_admin") || User.IsInRole("manager") || User.IsInRole("reception")) { <a class="@(activeController == "Clients" ? "nav-current" : null)" asp-controller="Clients" asp-action="Index">👥 <span>Clients</span></a> }
                     @if (User.IsInRole("super_admin") || User.IsInRole("manager") || User.IsInRole("reception") || User.IsInRole("washer") || User.IsInRole("finisher") || User.IsInRole("quality") || User.IsInRole("cashier")) { <a class="@(activeController == "Orders" ? "nav-current" : null)" asp-controller="Orders" asp-action="Index">📋 <span>@(User.IsInRole("washer") || User.IsInRole("finisher") || User.IsInRole("quality") ? "File atelier" : "Tickets & articles")</span></a> }
                     @if (User.IsInRole("super_admin") || User.IsInRole("manager") || User.IsInRole("reception")) { <a class="@(activeController == "Communications" ? "nav-current" : null)" asp-controller="Communications" asp-action="Index">✉️ <span>Messagerie</span>@if (ViewBag.UnreadMessages != null && (int)ViewBag.UnreadMessages > 0){<b class="topbar-badge">@ViewBag.UnreadMessages</b>}</a> }
+                    @if (User.IsInRole("super_admin") || User.IsInRole("manager")) { <a class="@(activeController == "Communications" && emailSettingsSelected ? "nav-current" : null)" asp-controller="Communications" asp-action="Index" asp-route-settings="email">⚙️ <span>Paramètres e-mail</span></a> }
                     @if (User.IsInRole("super_admin") || User.IsInRole("manager") || User.IsInRole("stockkeeper")) { <a class="@(activeController == "Inventory" ? "nav-current" : null)" asp-controller="Inventory" asp-action="Index">📦 <span>Stock &amp; consommables</span></a> }
                     @if (User.IsInRole("super_admin") || User.IsInRole("manager")) { <a class="@(activeController == "Tariffs" ? "nav-current" : null)" asp-controller="Tariffs" asp-action="Index">💲 <span>Grille tarifaire</span></a> }
                     @if (User.IsInRole("super_admin") || User.IsInRole("manager") || User.IsInRole("cashier")) { <a class="@(activeController == "Dashboard" && activeAction == "ClosingReport" ? "nav-current" : null)" asp-controller="Dashboard" asp-action="ClosingReport">📊 <span>Rapports financiers</span></a> }

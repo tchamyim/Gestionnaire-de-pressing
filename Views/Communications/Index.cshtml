@@ -247,4 +247,7 @@ function applyStaffSmtp(host, port, ssl) {
     var u = document.getElementById('stUser');
     if (f && !u.value) u.value = f;
 }
+if (new URLSearchParams(window.location.search).get('settings') === 'email') {
+    document.getElementById('staffSmtpModal')?.classList.add('open');
+}
 </script>

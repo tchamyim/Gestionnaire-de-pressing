@@ -9,6 +9,9 @@ namespace Pressings.Controllers;
 [Authorize(Policy = StaffPolicies.OrderRead)]
 public sealed class OrdersController(AccessRepository repository) : Controller
 {
+    private const int MaxGarmentPhotoBytes = 3 * 1024 * 1024;
+    private const int MaxGarmentsPerOrder = 30;
+
     public IActionResult Index(string? q)
     {
         ViewBag.Query = q ?? "";
@@ -31,7 +34,8 @@ public sealed class OrdersController(AccessRepository repository) : Controller
     }
 
     [Authorize(Policy = StaffPolicies.OrderCreate), HttpPost, ValidateAntiForgeryToken]
-    public IActionResult Create(NewOrderInput input, string? addLine)
+    [RequestSizeLimit(100_000_000), RequestFormLimits(MultipartBodyLengthLimit = 100_000_000)]
+    public async Task<IActionResult> Create(NewOrderInput input, string? addLine, CancellationToken cancellationToken)
     {
         if (string.Equals(addLine, "true", StringComparison.OrdinalIgnoreCase))
         {
@@ -42,6 +46,28 @@ public sealed class OrdersController(AccessRepository repository) : Controller
         }
         var selectedItems = input.Items.Where(i => i.CategoryId > 0).ToList();
         if (selectedItems.Count == 0) ModelState.AddModelError(nameof(input.Items), "Ajoutez au moins un article.");
+        if (selectedItems.Count > MaxGarmentsPerOrder) ModelState.AddModelError(nameof(input.Items), $"Un dépôt peut contenir jusqu’à {MaxGarmentsPerOrder} vêtements. Créez un autre ticket pour le surplus.");
+        foreach (var item in selectedItems)
+        {
+            if (item.Quantity != 1)
+                ModelState.AddModelError(nameof(input.Items), "Ajoutez chaque vêtement sur sa propre ligne afin de garder sa photo, son matricule et sa remarque ensemble.");
+            if (item.Photo is not { Length: > 0 } photo) continue;
+            if (photo.Length > MaxGarmentPhotoBytes)
+            {
+                ModelState.AddModelError(nameof(input.Items), "Chaque photo doit faire 3 Mo maximum. Choisissez une image plus légère.");
+                continue;
+            }
+            if (!TryDetectImageType(photo, out var contentType))
+            {
+                ModelState.AddModelError(nameof(input.Items), "La photo doit être une image JPEG, PNG ou WebP valide.");
+                continue;
+            }
+
+            await using var buffer = new MemoryStream((int)photo.Length);
+            await photo.CopyToAsync(buffer, cancellationToken);
+            item.PhotoData = buffer.ToArray();
+            item.PhotoContentType = contentType;
+        }
         if (input.InitialPaymentAmount > 0 && !StaffPolicies.CanSeeFinances(User)) return Forbid();
         if (input.DiscountAmount > 0 && !StaffPolicies.IsManagerOrAdmin(User)) return Forbid();
         if (!ModelState.IsValid) { FillOrderForm(); return View(input); }
@@ -70,6 +96,15 @@ public sealed class OrdersController(AccessRepository repository) : Controller
             ViewBag.QualityEmployees = repository.GetActiveEmployeesByRole("quality");
         }
         return order is null ? NotFound() : View(order);
+    }
+
+    [HttpGet]
+    public IActionResult GarmentPhoto(int itemId)
+    {
+        var photo = repository.GetGarmentPhoto(itemId);
+        return photo is null
+            ? NotFound()
+            : File(photo.Bytes, photo.ContentType, enableRangeProcessing: false);
     }
 
     [Authorize(Policy = StaffPolicies.OrderWorkflow), HttpPost, ValidateAntiForgeryToken]
@@ -149,6 +184,22 @@ public sealed class OrdersController(AccessRepository repository) : Controller
     }
 
     private static OrderItemInput NewBlankItem() => new() { ExpectedPickup = DateTime.Today.AddDays(2).ToString("yyyy-MM-dd") };
+
+    private static bool TryDetectImageType(IFormFile photo, out string contentType)
+    {
+        contentType = "";
+        Span<byte> signature = stackalloc byte[12];
+        using var stream = photo.OpenReadStream();
+        var read = stream.Read(signature);
+        if (read >= 3 && signature[0] == 0xFF && signature[1] == 0xD8 && signature[2] == 0xFF)
+            contentType = "image/jpeg";
+        else if (read >= 8 && signature[..8].SequenceEqual(new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A }))
+            contentType = "image/png";
+        else if (read >= 12 && signature[..4].SequenceEqual("RIFF"u8) && signature[8..12].SequenceEqual("WEBP"u8))
+            contentType = "image/webp";
+
+        return contentType.Length > 0;
+    }
 
     private int CurrentUserId() => int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : 0;
 }
