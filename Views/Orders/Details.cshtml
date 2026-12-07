@@ -107,7 +107,14 @@ else if (canSeePrices)
         var canEditAssignedItem = canManage || !item.AssignedToUserId.HasValue || item.AssignedToUserId == int.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)!.Value);
         <article class="item-card">
             <div class="item-card-main">
-                <span class="item-icon">♧</span>
+                @if (item.HasPhoto)
+                {
+                    <a class="garment-photo-link" href="@Url.Action("GarmentPhoto", "Orders", new { itemId = item.ItemId })" target="_blank" rel="noopener"><img class="garment-photo" src="@Url.Action("GarmentPhoto", "Orders", new { itemId = item.ItemId })" alt="Photo du vêtement @item.GarmentCode" loading="lazy" /></a>
+                }
+                else
+                {
+                    <span class="item-icon">🧺</span>
+                }
                 <div>
                     <strong>
                         @item.CategoryName
@@ -116,6 +123,7 @@ else if (canSeePrices)
                         @if(!string.IsNullOrWhiteSpace(item.StorageLocation)){<span class="location-pill">📍 @item.StorageLocation</span>}
                     </strong>
                     <p>@(string.IsNullOrWhiteSpace(item.Description) ? "Aucun repère ajouté" : item.Description)</p>
+                    <small class="garment-code">Matricule : <strong>@item.GarmentCode</strong></small>
                     @if (!string.IsNullOrWhiteSpace(item.ConditionNotes))
                     {
                         <p class="condition-warning">⚠ Réserve : @item.ConditionNotes</p>

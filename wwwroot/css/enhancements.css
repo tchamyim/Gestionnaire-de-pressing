@@ -8,6 +8,13 @@
 
 body { background: var(--canvas); }
 .sidebar { background: linear-gradient(180deg, #0b2b43 0%, #123b57 62%, #174665 100%); box-shadow: 5px 0 26px rgba(10, 35, 53, .08); }
+.sidebar { overflow: hidden; }
+.sidebar > .brand, .sidebar > .nav-caption, .sidebar > .sidebar-bottom { flex: 0 0 auto; }
+.main-nav { display: flex; flex: 1 1 auto; flex-direction: column; gap: 5px; min-height: 0; overflow-x: hidden; overflow-y: auto; align-content: flex-start; padding: 2px 4px 12px 0; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.3) transparent; }
+.main-nav::-webkit-scrollbar { width: 6px; }
+.main-nav::-webkit-scrollbar-thumb { background: rgba(255,255,255,.3); border-radius: 8px; }
+.main-nav a { flex: 0 0 auto; }
+.sidebar-bottom { margin-top: auto; }
 .brand { gap: 9px; }
 .brand-logo { width: 72px; height: 50px; object-fit: contain; flex: 0 0 auto; background: #fff; border-radius: 8px; padding: 2px; box-shadow: 0 4px 12px rgba(0,0,0,.12); }
 .brand strong { letter-spacing: .1em; }
@@ -564,8 +571,14 @@ body { background: var(--canvas); }
 .item-status-form, .item-card .mission-assign-form { grid-column: 1 / -1; }
 .item-card .mission-assign-form { grid-template-columns: minmax(0, 1fr) auto; }
 .delivery-request-panel { margin-top: 16px; }
+.garment-photo-link { display: inline-flex; width: 92px; height: 92px; align-items: center; justify-content: center; overflow: hidden; border: 1px solid #dce6ec; border-radius: 10px; background: #f4f8fa; }
+.garment-photo { display: block; width: 100%; height: 100%; object-fit: cover; }
+.garment-code { display: inline-block; margin-top: 5px; color: #42657a; font-size: 10px; font-weight: 700; letter-spacing: .02em; }
 
 @media (max-width: 760px) {
+    .sidebar { overflow: visible; }
+    .main-nav { flex: 0 0 auto; flex-direction: row; min-height: auto; overflow-x: auto; overflow-y: hidden; padding: 0 0 5px; }
+    .main-nav a { flex: 0 0 auto; }
     .mission-assign-form { grid-template-columns: 1fr; }
     .item-card .mission-assign-form { grid-template-columns: 1fr; }
     .item-card { grid-template-columns: 1fr; }
