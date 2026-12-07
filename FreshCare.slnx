@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/FreshCare.Core/FreshCare.Core.csproj" />
+    <Project Path="src/FreshCare.Infrastructure/FreshCare.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/FreshCare.Tests/FreshCare.Tests.csproj" />
+  </Folder>
+</Solution>
