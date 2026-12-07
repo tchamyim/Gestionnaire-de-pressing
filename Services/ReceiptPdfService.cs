@@ -21,7 +21,6 @@ public static class ReceiptPdfService
         foreach (var item in order.Items)
         {
             var description = string.IsNullOrWhiteSpace(item.Description) ? item.CategoryName : $"{item.CategoryName} - {item.Description}";
-            if (!string.IsNullOrWhiteSpace(item.GarmentCode)) description += $" · {item.GarmentCode}";
             var express = item.IsExpress ? " · EXPRESS" : "";
             lines.Add(($"• {description}{express} — {FormatMoney(item.UnitPrice + item.ExpressFee)} FCFA", 9, false));
             lines.Add(($"  Retrait prévu : {item.ExpectedPickupAt:dd/MM/yyyy} · Statut : {item.ItemStatus}", 8, false));

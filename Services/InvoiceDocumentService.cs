@@ -50,7 +50,6 @@ public static class InvoiceDocumentService
             foreach (var item in order.Items)
             {
                 var description = string.IsNullOrWhiteSpace(item.Description) ? item.CategoryName : item.Description;
-                if (!string.IsNullOrWhiteSpace(item.GarmentCode)) description += $" · {item.GarmentCode}";
                 var pickup = item.ExpectedPickupAt?.ToString("dd/MM/yyyy", CultureInfo.GetCultureInfo("fr-FR")) ?? "À définir";
                 var service = item.IsExpress ? "Express" : "Standard";
                 var row = new S.Row { RowIndex = rowNumber++ };

@@ -74,7 +74,7 @@ public sealed class AccessRepository
             "CREATE TABLE [Clients] ([ClientID] COUNTER PRIMARY KEY, [LastName] TEXT(100) NOT NULL, [FirstName] TEXT(100) NOT NULL, [Phone] TEXT(30) NOT NULL, [WhatsApp] TEXT(30), [Email] TEXT(255), [PortalPinHash] TEXT(255), [CreatedAt] DATETIME NOT NULL, [IsActive] YESNO NOT NULL)",
             "CREATE TABLE [TariffCategories] ([CategoryID] COUNTER PRIMARY KEY, [CategoryName] TEXT(100) NOT NULL, [BasePrice] CURRENCY NOT NULL, [ExpressPercent] DOUBLE NOT NULL, [IsActive] YESNO NOT NULL, [SortOrder] INTEGER NOT NULL)",
             "CREATE TABLE [Orders] ([OrderID] COUNTER PRIMARY KEY, [TicketNo] TEXT(40) NOT NULL, [ClientID] LONG NOT NULL, [CreatedAt] DATETIME NOT NULL, [OrderStatus] TEXT(30) NOT NULL, [Notes] TEXT(255))",
-            "CREATE TABLE [OrderItems] ([ItemID] COUNTER PRIMARY KEY, [OrderID] LONG NOT NULL, [CategoryID] LONG NOT NULL, [Description] TEXT(150), [UnitPrice] CURRENCY NOT NULL, [ExpressFee] CURRENCY NOT NULL, [IsExpress] YESNO NOT NULL, [DepositAt] DATETIME NOT NULL, [ExpectedPickupAt] DATETIME, [WithdrawnAt] DATETIME, [ItemStatus] TEXT(30) NOT NULL, [Notes] TEXT(255), [AssignedToUserID] LONG, [GarmentCode] TEXT(60), [PhotoContentType] TEXT(80), [GarmentPhoto] LONGBINARY)",
+            "CREATE TABLE [OrderItems] ([ItemID] COUNTER PRIMARY KEY, [OrderID] LONG NOT NULL, [CategoryID] LONG NOT NULL, [Description] TEXT(150), [UnitPrice] CURRENCY NOT NULL, [ExpressFee] CURRENCY NOT NULL, [IsExpress] YESNO NOT NULL, [DepositAt] DATETIME NOT NULL, [ExpectedPickupAt] DATETIME, [WithdrawnAt] DATETIME, [ItemStatus] TEXT(30) NOT NULL, [Notes] TEXT(255), [AssignedToUserID] LONG)",
             "CREATE TABLE [Payments] ([PaymentID] COUNTER PRIMARY KEY, [OrderID] LONG NOT NULL, [ClientID] LONG NOT NULL, [Amount] CURRENCY NOT NULL, [PaymentAt] DATETIME NOT NULL, [PaymentMethod] TEXT(30) NOT NULL, [Reference] TEXT(100), [ReceiptNo] TEXT(40) NOT NULL, [RecordedBy] LONG)",
             "CREATE TABLE [CashMovements] ([CashMovementID] COUNTER PRIMARY KEY, [PaymentID] LONG, [Direction] TEXT(10) NOT NULL, [Amount] CURRENCY NOT NULL, [Description] TEXT(150) NOT NULL, [CreatedAt] DATETIME NOT NULL, [RecordedBy] LONG)",
             "CREATE TABLE [ActivityLog] ([ActivityID] COUNTER PRIMARY KEY, [ClientID] LONG, [OrderID] LONG, [ItemID] LONG, [AdminUserID] LONG, [EventType] TEXT(40) NOT NULL, [Details] TEXT(255), [EventAt] DATETIME NOT NULL)",
@@ -125,9 +125,6 @@ public sealed class AccessRepository
         EnsureColumn(connection, "ALTER TABLE [OrderItems] ADD COLUMN [ConditionNotes] TEXT(255)");
         EnsureColumn(connection, "ALTER TABLE [OrderItems] ADD COLUMN [StorageLocation] TEXT(60)");
         EnsureColumn(connection, "ALTER TABLE [OrderItems] ADD COLUMN [AssignedToUserID] LONG");
-        EnsureColumn(connection, "ALTER TABLE [OrderItems] ADD COLUMN [GarmentCode] TEXT(60)");
-        EnsureColumn(connection, "ALTER TABLE [OrderItems] ADD COLUMN [PhotoContentType] TEXT(80)");
-        EnsureColumn(connection, "ALTER TABLE [OrderItems] ADD COLUMN [GarmentPhoto] LONGBINARY");
         EnsureColumn(connection, "ALTER TABLE [AdminUsers] ADD COLUMN [DisplayName] TEXT(120)");
         var adminActiveColumnExisted = HasColumn(connection, "AdminUsers", "IsActive");
         EnsureColumn(connection, "ALTER TABLE [AdminUsers] ADD COLUMN [IsActive] YESNO");
@@ -152,7 +149,7 @@ public sealed class AccessRepository
             "IF OBJECT_ID(N'dbo.Clients', N'U') IS NULL CREATE TABLE [dbo].[Clients] ([ClientID] INT IDENTITY(1,1) NOT NULL PRIMARY KEY, [LastName] NVARCHAR(100) NOT NULL, [FirstName] NVARCHAR(100) NOT NULL, [Phone] NVARCHAR(30) NOT NULL, [WhatsApp] NVARCHAR(30) NULL, [Email] NVARCHAR(255) NULL, [PortalPinHash] NVARCHAR(255) NULL, [CreatedAt] DATETIME2 NOT NULL, [IsActive] BIT NOT NULL)",
             "IF OBJECT_ID(N'dbo.TariffCategories', N'U') IS NULL CREATE TABLE [dbo].[TariffCategories] ([CategoryID] INT IDENTITY(1,1) NOT NULL PRIMARY KEY, [CategoryName] NVARCHAR(100) NOT NULL, [BasePrice] DECIMAL(19,4) NOT NULL, [ExpressPercent] DECIMAL(9,3) NOT NULL, [IsActive] BIT NOT NULL, [SortOrder] INT NOT NULL)",
             "IF OBJECT_ID(N'dbo.Orders', N'U') IS NULL CREATE TABLE [dbo].[Orders] ([OrderID] INT IDENTITY(1,1) NOT NULL PRIMARY KEY, [TicketNo] NVARCHAR(40) NOT NULL, [ClientID] INT NOT NULL CONSTRAINT [FK_Orders_Clients] REFERENCES [dbo].[Clients]([ClientID]), [CreatedAt] DATETIME2 NOT NULL, [OrderStatus] NVARCHAR(30) NOT NULL, [Notes] NVARCHAR(255) NULL)",
-            "IF OBJECT_ID(N'dbo.OrderItems', N'U') IS NULL CREATE TABLE [dbo].[OrderItems] ([ItemID] INT IDENTITY(1,1) NOT NULL PRIMARY KEY, [OrderID] INT NOT NULL CONSTRAINT [FK_Items_Orders] REFERENCES [dbo].[Orders]([OrderID]), [CategoryID] INT NOT NULL CONSTRAINT [FK_Items_Tariffs] REFERENCES [dbo].[TariffCategories]([CategoryID]), [Description] NVARCHAR(150) NULL, [UnitPrice] DECIMAL(19,4) NOT NULL, [ExpressFee] DECIMAL(19,4) NOT NULL, [IsExpress] BIT NOT NULL, [DepositAt] DATETIME2 NOT NULL, [ExpectedPickupAt] DATETIME2 NULL, [WithdrawnAt] DATETIME2 NULL, [ItemStatus] NVARCHAR(30) NOT NULL, [Notes] NVARCHAR(255) NULL, [AssignedToUserID] INT NULL, [GarmentCode] NVARCHAR(60) NULL, [PhotoContentType] NVARCHAR(80) NULL, [GarmentPhoto] VARBINARY(MAX) NULL)",
+            "IF OBJECT_ID(N'dbo.OrderItems', N'U') IS NULL CREATE TABLE [dbo].[OrderItems] ([ItemID] INT IDENTITY(1,1) NOT NULL PRIMARY KEY, [OrderID] INT NOT NULL CONSTRAINT [FK_Items_Orders] REFERENCES [dbo].[Orders]([OrderID]), [CategoryID] INT NOT NULL CONSTRAINT [FK_Items_Tariffs] REFERENCES [dbo].[TariffCategories]([CategoryID]), [Description] NVARCHAR(150) NULL, [UnitPrice] DECIMAL(19,4) NOT NULL, [ExpressFee] DECIMAL(19,4) NOT NULL, [IsExpress] BIT NOT NULL, [DepositAt] DATETIME2 NOT NULL, [ExpectedPickupAt] DATETIME2 NULL, [WithdrawnAt] DATETIME2 NULL, [ItemStatus] NVARCHAR(30) NOT NULL, [Notes] NVARCHAR(255) NULL, [AssignedToUserID] INT NULL)",
             "IF OBJECT_ID(N'dbo.Payments', N'U') IS NULL CREATE TABLE [dbo].[Payments] ([PaymentID] INT IDENTITY(1,1) NOT NULL PRIMARY KEY, [OrderID] INT NOT NULL CONSTRAINT [FK_Payments_Orders] REFERENCES [dbo].[Orders]([OrderID]), [ClientID] INT NOT NULL CONSTRAINT [FK_Payments_Clients] REFERENCES [dbo].[Clients]([ClientID]), [Amount] DECIMAL(19,4) NOT NULL, [PaymentAt] DATETIME2 NOT NULL, [PaymentMethod] NVARCHAR(30) NOT NULL, [Reference] NVARCHAR(100) NULL, [ReceiptNo] NVARCHAR(40) NOT NULL, [RecordedBy] INT NULL)",
             "IF OBJECT_ID(N'dbo.CashMovements', N'U') IS NULL CREATE TABLE [dbo].[CashMovements] ([CashMovementID] INT IDENTITY(1,1) NOT NULL PRIMARY KEY, [PaymentID] INT NULL, [Direction] NVARCHAR(10) NOT NULL, [Amount] DECIMAL(19,4) NOT NULL, [Description] NVARCHAR(150) NOT NULL, [CreatedAt] DATETIME2 NOT NULL, [RecordedBy] INT NULL)",
             "IF OBJECT_ID(N'dbo.ActivityLog', N'U') IS NULL CREATE TABLE [dbo].[ActivityLog] ([ActivityID] INT IDENTITY(1,1) NOT NULL PRIMARY KEY, [ClientID] INT NULL, [OrderID] INT NULL, [ItemID] INT NULL, [AdminUserID] INT NULL, [EventType] NVARCHAR(40) NOT NULL, [Details] NVARCHAR(255) NULL, [EventAt] DATETIME2 NOT NULL)",
@@ -190,9 +187,6 @@ public sealed class AccessRepository
         EnsureColumn(connection, "IF COL_LENGTH(N'dbo.OrderItems', N'ConditionNotes') IS NULL ALTER TABLE [dbo].[OrderItems] ADD [ConditionNotes] NVARCHAR(255) NULL");
         EnsureColumn(connection, "IF COL_LENGTH(N'dbo.OrderItems', N'StorageLocation') IS NULL ALTER TABLE [dbo].[OrderItems] ADD [StorageLocation] NVARCHAR(60) NULL");
         EnsureColumn(connection, "IF COL_LENGTH(N'dbo.OrderItems', N'AssignedToUserID') IS NULL ALTER TABLE [dbo].[OrderItems] ADD [AssignedToUserID] INT NULL");
-        EnsureColumn(connection, "IF COL_LENGTH(N'dbo.OrderItems', N'GarmentCode') IS NULL ALTER TABLE [dbo].[OrderItems] ADD [GarmentCode] NVARCHAR(60) NULL");
-        EnsureColumn(connection, "IF COL_LENGTH(N'dbo.OrderItems', N'PhotoContentType') IS NULL ALTER TABLE [dbo].[OrderItems] ADD [PhotoContentType] NVARCHAR(80) NULL");
-        EnsureColumn(connection, "IF COL_LENGTH(N'dbo.OrderItems', N'GarmentPhoto') IS NULL ALTER TABLE [dbo].[OrderItems] ADD [GarmentPhoto] VARBINARY(MAX) NULL");
         EnsureColumn(connection, "IF COL_LENGTH(N'dbo.AdminUsers', N'DisplayName') IS NULL ALTER TABLE [dbo].[AdminUsers] ADD [DisplayName] NVARCHAR(120) NULL");
         EnsureColumn(connection, "IF COL_LENGTH(N'dbo.AdminUsers', N'IsActive') IS NULL ALTER TABLE [dbo].[AdminUsers] ADD [IsActive] BIT NOT NULL CONSTRAINT [DF_AdminUsers_IsActive] DEFAULT 1");
         EnsureColumn(connection, "IF COL_LENGTH(N'dbo.Clients', N'Address') IS NULL ALTER TABLE [dbo].[Clients] ADD [Address] NVARCHAR(255) NULL");
@@ -213,7 +207,7 @@ public sealed class AccessRepository
             "CREATE TABLE IF NOT EXISTS [Clients] ([ClientID] INT NOT NULL AUTO_INCREMENT PRIMARY KEY, [LastName] VARCHAR(100) NOT NULL, [FirstName] VARCHAR(100) NOT NULL, [Phone] VARCHAR(30) NOT NULL, [WhatsApp] VARCHAR(30) NULL, [Email] VARCHAR(255) NULL, [PortalPinHash] VARCHAR(255) NULL, [CreatedAt] DATETIME(6) NOT NULL, [IsActive] TINYINT(1) NOT NULL, KEY [IX_Clients_Phone] ([Phone])) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
             "CREATE TABLE IF NOT EXISTS [TariffCategories] ([CategoryID] INT NOT NULL AUTO_INCREMENT PRIMARY KEY, [CategoryName] VARCHAR(100) NOT NULL, [BasePrice] DECIMAL(19,4) NOT NULL, [ExpressPercent] DOUBLE NOT NULL, [IsActive] TINYINT(1) NOT NULL, [SortOrder] INT NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
             "CREATE TABLE IF NOT EXISTS [Orders] ([OrderID] INT NOT NULL AUTO_INCREMENT PRIMARY KEY, [TicketNo] VARCHAR(40) NOT NULL, [ClientID] INT NOT NULL, [CreatedAt] DATETIME(6) NOT NULL, [OrderStatus] VARCHAR(30) NOT NULL, [Notes] VARCHAR(255) NULL, UNIQUE KEY [UX_Orders_TicketNo] ([TicketNo]), KEY [IX_Orders_ClientID] ([ClientID]), CONSTRAINT [FK_Orders_Clients] FOREIGN KEY ([ClientID]) REFERENCES [Clients]([ClientID])) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
-            "CREATE TABLE IF NOT EXISTS [OrderItems] ([ItemID] INT NOT NULL AUTO_INCREMENT PRIMARY KEY, [OrderID] INT NOT NULL, [CategoryID] INT NOT NULL, [Description] VARCHAR(150) NULL, [UnitPrice] DECIMAL(19,4) NOT NULL, [ExpressFee] DECIMAL(19,4) NOT NULL, [IsExpress] TINYINT(1) NOT NULL, [DepositAt] DATETIME(6) NOT NULL, [ExpectedPickupAt] DATETIME(6) NULL, [WithdrawnAt] DATETIME(6) NULL, [ItemStatus] VARCHAR(30) NOT NULL, [Notes] VARCHAR(255) NULL, [AssignedToUserID] INT NULL, [GarmentCode] VARCHAR(60) NULL, [PhotoContentType] VARCHAR(80) NULL, [GarmentPhoto] LONGBLOB NULL, KEY [IX_OrderItems_OrderID] ([OrderID]), CONSTRAINT [FK_Items_Orders] FOREIGN KEY ([OrderID]) REFERENCES [Orders]([OrderID]), CONSTRAINT [FK_Items_Tariffs] FOREIGN KEY ([CategoryID]) REFERENCES [TariffCategories]([CategoryID])) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+            "CREATE TABLE IF NOT EXISTS [OrderItems] ([ItemID] INT NOT NULL AUTO_INCREMENT PRIMARY KEY, [OrderID] INT NOT NULL, [CategoryID] INT NOT NULL, [Description] VARCHAR(150) NULL, [UnitPrice] DECIMAL(19,4) NOT NULL, [ExpressFee] DECIMAL(19,4) NOT NULL, [IsExpress] TINYINT(1) NOT NULL, [DepositAt] DATETIME(6) NOT NULL, [ExpectedPickupAt] DATETIME(6) NULL, [WithdrawnAt] DATETIME(6) NULL, [ItemStatus] VARCHAR(30) NOT NULL, [Notes] VARCHAR(255) NULL, [AssignedToUserID] INT NULL, KEY [IX_OrderItems_OrderID] ([OrderID]), CONSTRAINT [FK_Items_Orders] FOREIGN KEY ([OrderID]) REFERENCES [Orders]([OrderID]), CONSTRAINT [FK_Items_Tariffs] FOREIGN KEY ([CategoryID]) REFERENCES [TariffCategories]([CategoryID])) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
             "CREATE TABLE IF NOT EXISTS [Payments] ([PaymentID] INT NOT NULL AUTO_INCREMENT PRIMARY KEY, [OrderID] INT NOT NULL, [ClientID] INT NOT NULL, [Amount] DECIMAL(19,4) NOT NULL, [PaymentAt] DATETIME(6) NOT NULL, [PaymentMethod] VARCHAR(30) NOT NULL, [Reference] VARCHAR(100) NULL, [ReceiptNo] VARCHAR(40) NOT NULL, [RecordedBy] INT NULL, KEY [IX_Payments_OrderID] ([OrderID]), CONSTRAINT [FK_Payments_Orders] FOREIGN KEY ([OrderID]) REFERENCES [Orders]([OrderID]), CONSTRAINT [FK_Payments_Clients] FOREIGN KEY ([ClientID]) REFERENCES [Clients]([ClientID])) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
             "CREATE TABLE IF NOT EXISTS [CashMovements] ([CashMovementID] INT NOT NULL AUTO_INCREMENT PRIMARY KEY, [PaymentID] INT NULL, [Direction] VARCHAR(10) NOT NULL, [Amount] DECIMAL(19,4) NOT NULL, [Description] VARCHAR(150) NOT NULL, [CreatedAt] DATETIME(6) NOT NULL, [RecordedBy] INT NULL, CONSTRAINT [FK_CashMovements_Payments] FOREIGN KEY ([PaymentID]) REFERENCES [Payments]([PaymentID])) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
             "CREATE TABLE IF NOT EXISTS [ActivityLog] ([ActivityID] INT NOT NULL AUTO_INCREMENT PRIMARY KEY, [ClientID] INT NULL, [OrderID] INT NULL, [ItemID] INT NULL, [AdminUserID] INT NULL, [EventType] VARCHAR(40) NOT NULL, [Details] VARCHAR(255) NULL, [EventAt] DATETIME(6) NOT NULL, KEY [IX_ActivityLog_ClientID] ([ClientID])) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
@@ -250,9 +244,6 @@ public sealed class AccessRepository
         EnsureColumn(connection, "ALTER TABLE `OrderItems` ADD COLUMN `ConditionNotes` VARCHAR(255) NULL");
         EnsureColumn(connection, "ALTER TABLE `OrderItems` ADD COLUMN `StorageLocation` VARCHAR(60) NULL");
         EnsureColumn(connection, "ALTER TABLE `OrderItems` ADD COLUMN `AssignedToUserID` INT NULL");
-        EnsureColumn(connection, "ALTER TABLE `OrderItems` ADD COLUMN `GarmentCode` VARCHAR(60) NULL");
-        EnsureColumn(connection, "ALTER TABLE `OrderItems` ADD COLUMN `PhotoContentType` VARCHAR(80) NULL");
-        EnsureColumn(connection, "ALTER TABLE `OrderItems` ADD COLUMN `GarmentPhoto` LONGBLOB NULL");
         EnsureColumn(connection, "ALTER TABLE `AdminUsers` ADD COLUMN `DisplayName` VARCHAR(120) NULL");
         EnsureColumn(connection, "ALTER TABLE `AdminUsers` ADD COLUMN `IsActive` TINYINT(1) NOT NULL DEFAULT 1");
         EnsureColumn(connection, "ALTER TABLE `Clients` ADD COLUMN `Address` VARCHAR(255) NULL");
@@ -448,20 +439,7 @@ public sealed class AccessRepository
         {
             if (connection is OdbcConnection odbc)
             {
-                if (args[index] is byte[] binary)
-                    ((OdbcCommand)command).Parameters.Add(new OdbcParameter("p" + index, OdbcType.Image) { Value = binary });
-                else
-                    ((OdbcCommand)command).Parameters.AddWithValue("p" + index, args[index] ?? DBNull.Value);
-                continue;
-            }
-            if (args[index] is byte[] bytes && connection is SqlConnection)
-            {
-                ((SqlCommand)command).Parameters.Add(new SqlParameter("@p" + index, SqlDbType.VarBinary, -1) { Value = bytes });
-                continue;
-            }
-            if (args[index] is byte[] blob && connection is MySqlConnection)
-            {
-                ((MySqlCommand)command).Parameters.Add(new MySqlParameter("@p" + index, MySqlDbType.LongBlob) { Value = blob });
+                ((OdbcCommand)command).Parameters.AddWithValue("p" + index, args[index] ?? DBNull.Value);
                 continue;
             }
             var parameter = command.CreateParameter();
@@ -833,12 +811,9 @@ public sealed class AccessRepository
             {
                 var desc = line.Description?.Trim() ?? "";
                 if (qty > 1) desc = string.IsNullOrEmpty(desc) ? $"Pièce {q + 1}/{qty}" : $"{desc} ({q + 1}/{qty})";
-                var garmentCode = qty == 1 ? line.GarmentCode?.Trim() ?? "" : $"{line.GarmentCode?.Trim()}-{q + 1}";
                 var itemId = InsertAndGetId(connection, transaction,
-                    "INSERT INTO [OrderItems] ([OrderID], [CategoryID], [Description], [ConditionNotes], [UnitPrice], [ExpressFee], [IsExpress], [DepositAt], [ExpectedPickupAt], [ItemStatus], [GarmentCode], [PhotoContentType], [GarmentPhoto]) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                    orderId, line.CategoryId, desc, line.ConditionNotes?.Trim() ?? "", tariff.BasePrice, fee, express, DateTime.Now, expected, "déposé", garmentCode, line.PhotoContentType, line.PhotoData);
-                if (string.IsNullOrWhiteSpace(garmentCode))
-                    Execute(connection, transaction, "UPDATE [OrderItems] SET [GarmentCode]=? WHERE [ItemID]=?", $"FC-P-{itemId:D7}", itemId);
+                    "INSERT INTO [OrderItems] ([OrderID], [CategoryID], [Description], [ConditionNotes], [UnitPrice], [ExpressFee], [IsExpress], [DepositAt], [ExpectedPickupAt], [ItemStatus]) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    orderId, line.CategoryId, desc, line.ConditionNotes?.Trim() ?? "", tariff.BasePrice, fee, express, DateTime.Now, expected, "déposé");
                 AddEvent(connection, transaction, input.ClientId, orderId, itemId, adminId, "article déposé", $"{tariff.CategoryName} — statut : déposé.");
             }
         }
@@ -921,19 +896,14 @@ public sealed class AccessRepository
         if (order is null) return null;
         (order.Order.Total, order.Order.Paid) = GetOrderAmounts(id);
         order.Order.ReadyItems = Query("SELECT COUNT(*) FROM [OrderItems] WHERE [OrderID]=? AND [ItemStatus]='prêt'", r => Number(r, 0), id).FirstOrDefault();
-        order.Items = Query("SELECT i.[ItemID], c.[CategoryName], i.[Description], i.[UnitPrice], i.[ExpressFee], i.[IsExpress], i.[ItemStatus], i.[DepositAt], i.[ExpectedPickupAt], i.[WithdrawnAt], i.[ConditionNotes], i.[StorageLocation], i.[AssignedToUserID], u.[DisplayName], i.[GarmentCode], i.[PhotoContentType] " +
+        order.Items = Query("SELECT i.[ItemID], c.[CategoryName], i.[Description], i.[UnitPrice], i.[ExpressFee], i.[IsExpress], i.[ItemStatus], i.[DepositAt], i.[ExpectedPickupAt], i.[WithdrawnAt], i.[ConditionNotes], i.[StorageLocation], i.[AssignedToUserID], u.[DisplayName] " +
                             "FROM ([OrderItems] AS i INNER JOIN [TariffCategories] AS c ON i.[CategoryID]=c.[CategoryID]) LEFT JOIN [AdminUsers] AS u ON i.[AssignedToUserID]=u.[AdminUserID] WHERE i.[OrderID]=? ORDER BY i.[ItemID]",
-            r => new OrderItemViewModel { ItemId = Number(r, 0), CategoryName = Text(r, 1), Description = Text(r, 2), UnitPrice = Money(r, 3), ExpressFee = Money(r, 4), IsExpress = Flag(r, 5), ItemStatus = Text(r, 6), DepositAt = Date(r, 7), ExpectedPickupAt = MaybeDate(r, 8), WithdrawnAt = MaybeDate(r, 9), ConditionNotes = Text(r, 10), StorageLocation = Text(r, 11), AssignedToUserId = r.IsDBNull(12) ? null : Number(r, 12), AssignedToName = Text(r, 13), GarmentCode = Text(r, 14), HasPhoto = !string.IsNullOrWhiteSpace(Text(r, 15)) }, id);
+            r => new OrderItemViewModel { ItemId = Number(r, 0), CategoryName = Text(r, 1), Description = Text(r, 2), UnitPrice = Money(r, 3), ExpressFee = Money(r, 4), IsExpress = Flag(r, 5), ItemStatus = Text(r, 6), DepositAt = Date(r, 7), ExpectedPickupAt = MaybeDate(r, 8), WithdrawnAt = MaybeDate(r, 9), ConditionNotes = Text(r, 10), StorageLocation = Text(r, 11), AssignedToUserId = r.IsDBNull(12) ? null : Number(r, 12), AssignedToName = Text(r, 13) }, id);
         order.Payments = Query("SELECT [PaymentID], [ReceiptNo], [Amount], [PaymentAt], [PaymentMethod], [Reference] FROM [Payments] WHERE [OrderID]=? ORDER BY [PaymentAt] DESC",
             r => new PaymentViewModel { PaymentId = Number(r, 0), ReceiptNo = Text(r, 1), Amount = Money(r, 2), PaymentAt = Date(r, 3), PaymentMethod = Text(r, 4), Reference = Text(r, 5) }, id);
         order.CashBalance = GetTillBalance();
         return order;
     }
-
-    public GarmentPhotoData? GetGarmentPhoto(int itemId) => Query(
-        "SELECT [GarmentPhoto], [PhotoContentType] FROM [OrderItems] WHERE [ItemID]=?",
-        r => r.IsDBNull(0) ? null : new GarmentPhotoData(r.GetValue(0) as byte[] ?? [], Text(r, 1)), itemId)
-        .FirstOrDefault(photo => photo is { Bytes.Length: > 0 });
 
     public void UpdateItem(int orderId, int itemId, UpdateItemInput input, int adminId)
     {

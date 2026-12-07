@@ -72,9 +72,11 @@ public sealed class AccountController(AccessRepository repository, IConfiguratio
         }
         account.RoleCodes = repository.GetAdminRoles(account.Id);
         var isAdministrator = account.RoleCodes.Contains("super_admin", StringComparer.Ordinal);
-        if (input.Mode == "admin" && !isAdministrator)
+        if ((input.Mode == "admin") != isAdministrator)
         {
-            ModelState.AddModelError(string.Empty, "Utilisez l’accès Équipe pour vous connecter avec votre compte employé.");
+            ModelState.AddModelError(string.Empty, input.Mode == "admin"
+                ? "Utilisez l’accès Équipe pour vous connecter avec votre compte employé."
+                : "Ce compte est réservé à l’administrateur. Choisissez l’accès Administrateur.");
             return View(input);
         }
         await SignInStaff(account);

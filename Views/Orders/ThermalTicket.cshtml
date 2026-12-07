@@ -65,7 +65,6 @@
                 <tr>
                     <td>
                         <strong>@item.CategoryName</strong>@(item.IsExpress ? " [EXP]" : "")
-                        <span class="note">Matricule: @item.GarmentCode</span>
                         @if (!string.IsNullOrWhiteSpace(item.Description)) { <span class="note">@item.Description</span> }
                         @if (!string.IsNullOrWhiteSpace(item.ConditionNotes)) { <span class="note">⚠ Réserve: @item.ConditionNotes</span> }
                         @if (item.ExpectedPickupAt.HasValue) { <span class="note">Retrait: @item.ExpectedPickupAt.Value.ToString("dd/MM/yyyy")</span> }

@@ -11,12 +11,12 @@
     <div>
         <span class="eyebrow">RÉCEPTION DU LINGE · POINT DE VENTE</span>
         <h1>Enregistrer un dépôt</h1>
-        <p>Ajoutez chaque vêtement séparément pour joindre sa photo, son matricule et son état avant dépôt.</p>
+        <p>Ajoutez vos articles avec quantités, réserves et acompte éventuel. Le total se calcule en direct.</p>
     </div>
     <a class="button button-outline" asp-action="Index">← Tickets</a>
 </div>
 
-<form asp-action="Create" method="post" enctype="multipart/form-data" class="deposit-form" id="posForm">
+<form asp-action="Create" method="post" class="deposit-form" id="posForm">
     <div asp-validation-summary="All" class="validation-summary"></div>
     <div class="deposit-columns">
         <div class="pos-left-col">
@@ -114,10 +114,9 @@
                     var item = i < Model.Items.Count ? Model.Items[i] : new OrderItemInput { ExpectedPickup = defaultPickup, Quantity = 1 };
                     <div class="order-line" data-line>
                         <div class="line-top">
-                            <span>Vêtement <b class="line-number">@(i + 1)</b> · <strong class="line-subtotal">0 FCFA</strong></span>
+                            <span>Article <b class="line-number">@(i + 1)</b> · <strong class="line-subtotal">0 FCFA</strong></span>
                             <button type="button" class="remove-line" onclick="removeOrderLine(this)" title="Supprimer cette ligne">×</button>
                         </div>
-                        <input type="hidden" name="Items[@i].Quantity" value="1" class="qty-input" />
                         <div class="form-grid form-grid-compact pos-line-grid">
                             <div class="field">
                                 <label>Catégorie</label>
@@ -135,6 +134,10 @@
                                 </select>
                             </div>
                             <div class="field">
+                                <label>Quantité</label>
+                                <input name="Items[@i].Quantity" type="number" class="qty-input" min="1" max="100" value="@Math.Max(1, item.Quantity)" oninput="recalcPos()" />
+                            </div>
+                            <div class="field">
                                 <label>Service</label>
                                 <select name="Items[@i].Service" class="service-select" onchange="recalcPos()">
                                     <option selected="@(item.Service == "normal" ? "selected" : null)" value="normal">Standard</option>
@@ -150,16 +153,8 @@
                                 <input name="Items[@i].Description" value="@item.Description" placeholder="Ex. chemise blanche, rayures…" />
                             </div>
                             <div class="field">
-                                <label>Matricule / code du vêtement <small>(facultatif)</small></label>
-                                <input name="Items[@i].GarmentCode" value="@item.GarmentCode" maxlength="60" placeholder="Étiquette, numéro ou référence…" />
-                            </div>
-                            <div class="field">
-                                <label>Remarque sur l’état du vêtement</label>
+                                <label>État des lieux / réserves</label>
                                 <input name="Items[@i].ConditionNotes" value="@item.ConditionNotes" placeholder="Ex. bouton manquant, tache…" />
-                            </div>
-                            <div class="field field-wide">
-                                <label>Photo de ce vêtement <small>(JPEG, PNG ou WebP · 3 Mo max.)</small></label>
-                                <input name="Items[@i].Photo" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" />
                             </div>
                         </div>
                     </div>
@@ -177,10 +172,9 @@
 <template id="orderLineTemplate">
     <div class="order-line" data-line>
         <div class="line-top">
-            <span>Vêtement <b class="line-number">1</b> · <strong class="line-subtotal">0 FCFA</strong></span>
+            <span>Article <b class="line-number">1</b> · <strong class="line-subtotal">0 FCFA</strong></span>
             <button type="button" class="remove-line" onclick="removeOrderLine(this)" title="Supprimer cette ligne">×</button>
         </div>
-        <input type="hidden" name="Items[__IDX__].Quantity" value="1" class="qty-input" />
         <div class="form-grid form-grid-compact pos-line-grid">
             <div class="field">
                 <label>Catégorie</label>
@@ -195,6 +189,10 @@
                         </option>
                     }
                 </select>
+            </div>
+            <div class="field">
+                <label>Quantité</label>
+                <input name="Items[__IDX__].Quantity" type="number" class="qty-input" min="1" max="100" value="1" oninput="recalcPos()" />
             </div>
             <div class="field">
                 <label>Service</label>
@@ -212,16 +210,8 @@
                 <input name="Items[__IDX__].Description" placeholder="Ex. chemise blanche, rayures…" />
             </div>
             <div class="field">
-                <label>Matricule / code du vêtement <small>(facultatif)</small></label>
-                <input name="Items[__IDX__].GarmentCode" maxlength="60" placeholder="Étiquette, numéro ou référence…" />
-            </div>
-            <div class="field">
-                <label>Remarque sur l’état du vêtement</label>
+                <label>État des lieux / réserves</label>
                 <input name="Items[__IDX__].ConditionNotes" placeholder="Ex. bouton manquant, tache…" />
-            </div>
-            <div class="field field-wide">
-                <label>Photo de ce vêtement <small>(JPEG, PNG ou WebP · 3 Mo max.)</small></label>
-                <input name="Items[__IDX__].Photo" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" />
             </div>
         </div>
     </div>
