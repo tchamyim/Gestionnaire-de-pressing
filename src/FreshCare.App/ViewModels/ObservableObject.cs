@@ -44,9 +44,19 @@ public sealed class RelayCommand(Action<object?> execute, Func<object?, bool>? c
 /// <summary>
 /// Commande asynchrone évitant de figer l'interface WPF lors des opérations repository.
 /// </summary>
-public sealed class AsyncRelayCommand(Func<object?, Task> executeAsync, Func<object?, bool>? canExecute = null) : ICommand
+public sealed class AsyncRelayCommand : ICommand
 {
+    private readonly Func<object?, Task> _executeAsync;
+    private readonly Func<object?, bool>? _canExecute;
+    private readonly Action<Exception>? _onError;
     private bool _enCours;
+
+    public AsyncRelayCommand(Func<object?, Task> executeAsync, Func<object?, bool>? canExecute = null, Action<Exception>? onError = null)
+    {
+        _executeAsync = executeAsync;
+        _canExecute = canExecute;
+        _onError = onError;
+    }
 
     public event EventHandler? CanExecuteChanged
     {
@@ -54,7 +64,7 @@ public sealed class AsyncRelayCommand(Func<object?, Task> executeAsync, Func<obj
         remove => CommandManager.RequerySuggested -= value;
     }
 
-    public bool CanExecute(object? parameter) => !_enCours && (canExecute?.Invoke(parameter) ?? true);
+    public bool CanExecute(object? parameter) => !_enCours && (_canExecute?.Invoke(parameter) ?? true);
 
     public void RaiseCanExecuteChanged() => CommandManager.InvalidateRequerySuggested();
 
@@ -67,7 +77,11 @@ public sealed class AsyncRelayCommand(Func<object?, Task> executeAsync, Func<obj
         CommandManager.InvalidateRequerySuggested();
         try
         {
-            await executeAsync(parameter);
+            await _executeAsync(parameter);
+        }
+        catch (Exception ex) when (_onError is not null)
+        {
+            _onError(ex);
         }
         finally
         {

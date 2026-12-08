@@ -58,11 +58,22 @@ public sealed class TransitionEtatInvalideException(StatutCommande actuel, Statu
     public StatutCommande StatutCible { get; } = cible;
 }
 
-public sealed class PaiementInvalideException(decimal montantPropose, decimal resteAPayer)
-    : FreshCareException($"Paiement refusé ({montantPropose:N0} FCFA) : le montant doit être compris entre 1 et {resteAPayer:N0} FCFA.")
+public sealed class PaiementInvalideException : FreshCareException
 {
-    public decimal MontantPropose { get; } = montantPropose;
-    public decimal ResteAPayer { get; } = resteAPayer;
+    public decimal MontantPropose { get; }
+    public decimal ResteAPayer { get; }
+
+    public PaiementInvalideException(decimal montantPropose, decimal resteAPayer)
+        : base($"Paiement refusé ({montantPropose:N0} FCFA) : le montant doit être compris entre 1 et {resteAPayer:N0} FCFA.")
+    {
+        MontantPropose = montantPropose;
+        ResteAPayer = resteAPayer;
+    }
+
+    public PaiementInvalideException(string message)
+        : base(message)
+    {
+    }
 }
 
 public sealed class RetraitImpossibleException(string numeroCommande, decimal resteAPayer)

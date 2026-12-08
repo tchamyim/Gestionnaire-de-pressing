@@ -11,4 +11,9 @@ public interface IRepository<T> where T : class
     Task<int> AjouterAsync(T entite);
     Task MettreAJourAsync(T entite);
     Task SupprimerAsync(int id);
+
+    // Alias de compatibilité (Module 4 — Junior)
+    Task<List<T>> ObtenirTousAsync() => ListerToutAsync();
+    async Task<List<T>> RechercherAsync(Func<T, bool> predicat)
+        => (await ListerToutAsync()).Where(predicat).ToList();
 }

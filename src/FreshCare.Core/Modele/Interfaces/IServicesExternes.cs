@@ -37,20 +37,7 @@ public record CandidatPhotoArticle(
     string SignatureLocale,
     string? DescriptionIA);
 
-// === Contrats de services externes (implémentés dans FreshCare.Infrastructure) ===
-
-public interface IServicePdfQr
-{
-    string GenererSignatureHmac(string payload);
-    bool VerifierSignatureHmac(string payload, string signatureHex);
-    byte[] GenererQrCodePng(string contenu);
-}
-
-public interface INotificateurEmail
-{
-    Task EnvoyerFactureAsync(string emailDestinataire, string numeroCommande, string nomClient, string cheminPdf);
-    Task EnvoyerNotificationPreteAsync(string emailDestinataire, string numeroCommande, string nomClient, string? emplacementCintre);
-}
+// === Contrats de services externes (IServicePdfQr et INotificateurEmail sont dans leurs propres fichiers) ===
 
 public interface IServiceVision
 {
