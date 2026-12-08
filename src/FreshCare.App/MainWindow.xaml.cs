@@ -98,7 +98,7 @@ public partial class MainWindow : Window
                     ZoneContenuPrincipal.Content = new ClientsView(_services.ClientService);
                     break;
                 case "Atelier":
-                    ZoneContenuPrincipal.Content = new OrdersAtelierView(_services.AtelierService, _employeConnecte);
+                    ZoneContenuPrincipal.Content = new OrdersAtelierView(_services.AtelierService, _employeConnecte, OuvrirEncaissementAsync);
                     break;
                 case "PhotoSearch":
                 {
@@ -118,7 +118,7 @@ public partial class MainWindow : Window
                     break;
                 }
                 case "Incidents":
-                    ZoneContenuPrincipal.Content = new IncidentsView(_services.IncidentService, _employeConnecte);
+                    ZoneContenuPrincipal.Content = new IncidentsView(_services.IncidentService, _employeConnecte, _services.RepoCommandes);
                     break;
                 case "Stocks":
                     ZoneContenuPrincipal.Content = new InventoryMachinesView(_services.RessourcesService, _employeConnecte);
@@ -146,7 +146,7 @@ public partial class MainWindow : Window
                     ZoneContenuPrincipal.Content = new AuditView(_services.AuditService);
                     break;
                 case "Parametres":
-                    ZoneContenuPrincipal.Content = new SettingsView();
+                    ZoneContenuPrincipal.Content = new SettingsView(_services.LicenceService, _employeConnecte.Role == RoleEmploye.Admin);
                     break;
                 default:
                     ZoneContenuPrincipal.Content = _vueAccueilParDefaut;
@@ -189,7 +189,10 @@ public partial class MainWindow : Window
             _services.PressingService,
             _employeConnecte.Id,
             _services.CaisseService,
-            _services.PhotoArticleIndexeur);
+            _services.PhotoArticleIndexeur,
+            _services.ServicePdfQr,
+            _services.NotificateurEmail,
+            OuvrirEncaissementAsync);
         ZoneContenuPrincipal.Content = new NewOrderView(vm);
     }
 

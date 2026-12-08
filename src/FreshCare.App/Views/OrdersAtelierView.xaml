@@ -27,22 +27,25 @@
                   HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
                   BorderBrush="{StaticResource LineBrush}">
             <DataGrid.Columns>
-                <DataGridTextColumn Header="Ticket" Binding="{Binding Numero}" Width="135" />
-                <DataGridTextColumn Header="Client" Binding="{Binding NomClient}" Width="*" MinWidth="150" />
-                <DataGridTextColumn Header="Étape" Binding="{Binding Statut}" Width="145" />
-                <DataGridTextColumn Header="Retrait prévu" Binding="{Binding DateRetraitPrevue, StringFormat=dd/MM HH:mm}" Width="145" />
-                <DataGridCheckBoxColumn Header="Express" Binding="{Binding EstExpress}" Width="92" />
-                <DataGridTextColumn Header="Cintre" Binding="{Binding EmplacementCintre}" Width="105" />
-                <DataGridTemplateColumn Header="Action" Width="Auto" MinWidth="420">
+                <DataGridTextColumn Header="Ticket" Binding="{Binding Numero}" Width="150" />
+                <DataGridTextColumn Header="Client" Binding="{Binding NomClient}" Width="*" MinWidth="135" />
+                <DataGridTextColumn Header="Étape" Binding="{Binding Statut}" Width="130" />
+                <DataGridTextColumn Header="Retrait prévu" Binding="{Binding DateRetraitPrevue, StringFormat=dd/MM HH:mm}" Width="125" />
+                <DataGridCheckBoxColumn Header="Express" Binding="{Binding EstExpress}" Width="78" />
+                <DataGridTextColumn Header="Cintre" Binding="{Binding EmplacementCintre}" Width="98" />
+                <DataGridTextColumn Header="Reste (F)" Binding="{Binding ResteAPayer, StringFormat={}{0:N0}}" Width="95" />
+                <DataGridTemplateColumn Header="Actions" Width="Auto" MinWidth="495">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
                             <WrapPanel>
-                                <Button Content="Blanchiment" Margin="2" Padding="7,4" Style="{StaticResource OutlineButton}"
+                                <Button Content="Blanchiment" Margin="2" Padding="6,4" Style="{StaticResource OutlineButton}"
                                         Command="{Binding DataContext.BlanchimentCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" />
-                                <Button Content="Avancer" Margin="2" Padding="7,4" Style="{StaticResource OutlineButton}"
+                                <Button Content="Avancer" Margin="2" Padding="6,4" Style="{StaticResource OutlineButton}"
                                         Command="{Binding DataContext.AvancerCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" />
-                                <Button Content="Contrôle qualité" Margin="2" Padding="7,4" Style="{StaticResource OutlineButton}"
+                                <Button Content="Contrôle qualité" Margin="2" Padding="6,4" Style="{StaticResource OutlineButton}"
                                         Command="{Binding DataContext.ControleQualiteCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" />
+                                <Button Content="💳 Encaisser" Margin="2" Padding="7,4" Style="{StaticResource OutlineButton}"
+                                        Click="BtnEncaisser_Click" Tag="{Binding}" />
                                 <Button Content="Remise comptoir" Margin="2" Padding="7,4" Style="{StaticResource PrimaryButton}"
                                         Command="{Binding DataContext.LivrerComptoirCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" />
                             </WrapPanel>

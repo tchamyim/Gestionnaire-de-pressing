@@ -86,15 +86,15 @@ public sealed class ServiceVocalNayaHybride(
         string? action = null;
         if (normalise.Contains("retard", StringComparison.Ordinal))
             action = "STATS_RETARDS";
-        else if (normalise.Contains("chiffre d'affaires", StringComparison.Ordinal) ||
-                 normalise.Contains("chiffre d affaire", StringComparison.Ordinal) ||
+        else if (normalise.Contains("chiffre", StringComparison.Ordinal) ||
                  normalise.Contains("ca du jour", StringComparison.Ordinal) ||
-                 normalise.Contains("recette du jour", StringComparison.Ordinal))
+                 normalise.Contains("recette", StringComparison.Ordinal) ||
+                 normalise.Contains("caisse", StringComparison.Ordinal))
             action = "CA_JOUR";
-        else if ((normalise.Contains("envoie", StringComparison.Ordinal) || normalise.Contains("envoyer", StringComparison.Ordinal)) &&
+        else if ((normalise.Contains("envoie", StringComparison.Ordinal) || normalise.Contains("envoyer", StringComparison.Ordinal) || normalise.Contains("prevenir", StringComparison.Ordinal)) &&
                  (normalise.Contains("mail", StringComparison.Ordinal) || normalise.Contains("email", StringComparison.Ordinal)))
             action = "ENVOYER_MAIL_PRETE";
-        else if (normalise.Contains("commande", StringComparison.Ordinal) || normalise.Contains("ticket", StringComparison.Ordinal))
+        else if (normalise.Contains("commande", StringComparison.Ordinal) || normalise.Contains("ticket", StringComparison.Ordinal) || normalise.Contains("statut", StringComparison.Ordinal) || Regex.IsMatch(texte, @"CMD-\d{4}-\d{4}", RegexOptions.IgnoreCase))
             action = "VERIFIER_COMMANDE";
 
         if (action is null)
@@ -103,7 +103,7 @@ public sealed class ServiceVocalNayaHybride(
         var numeroCommande = Regex.Match(texte, @"CMD-\d{4}-\d{4}", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)
             .Value;
         var nomClient = ExtraireNomClient(texte, action);
-        if (action == "ENVOYER_MAIL_PRETE" && string.IsNullOrWhiteSpace(nomClient))
+        if (action == "ENVOYER_MAIL_PRETE" && string.IsNullOrWhiteSpace(nomClient) && string.IsNullOrWhiteSpace(numeroCommande))
             return false;
 
         intention = new IntentionVocale(

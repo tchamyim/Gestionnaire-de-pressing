@@ -291,16 +291,13 @@
                             </Style>
                         </Border.Style>
                         <StackPanel>
-                            <TextBlock Text="Aperçu du ticket enregistré (IImprimable)" FontSize="14" FontWeight="Bold" Foreground="{StaticResource GreenStatusBrush}" Margin="0,0,0,8" />
-                            <TextBox Text="{Binding DernierResumeTicket, Mode=OneWay}"
-                                     IsReadOnly="True"
-                                     FontFamily="Consolas"
-                                     FontSize="12"
-                                     Background="#F8FAFC"
-                                     BorderThickness="1"
-                                     BorderBrush="#DCE5EC"
-                                     Padding="10"
-                                     TextWrapping="Wrap" />
+                            <TextBlock Text="✅ Ticket &amp; Facture PDF sécurisée (QR Code HMAC-SHA256) générés" FontSize="15" FontWeight="Bold" Foreground="{StaticResource GreenStatusBrush}" Margin="0,0,0,6" />
+                            <TextBlock Text="{Binding DernierResumeTicket, Mode=OneWay}" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource NavyDeepBrush}" TextWrapping="Wrap" Margin="0,0,0,6" />
+                            <TextBlock Text="{Binding StatutEmailDernierDepot, Mode=OneWay}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,12" />
+                            <WrapPanel>
+                                <Button Content="📄 Ouvrir le Ticket / Facture PDF" Style="{StaticResource FcPrimaryButtonStyle}" Margin="0,0,10,0" Command="{Binding OuvrirDernierPdfCommand}" />
+                                <Button Content="💳 Encaisser le solde" Style="{StaticResource FcGoldButtonStyle}" Command="{Binding EncaisserDerniereCommandeCommand}" />
+                            </WrapPanel>
                         </StackPanel>
                     </Border>
                 </StackPanel>

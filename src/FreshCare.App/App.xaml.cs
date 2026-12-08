@@ -42,8 +42,8 @@ public partial class App : Application
                     "fresh.care@gmail.com", "admin", "Admin123!", RoleEmploye.Admin);
             }
 
-            // 2. Vérifier la licence / essai serveur (SELECT NOW())
-            var empreinte = $"POSTE-{Environment.MachineName}";
+            // 2. Vérifier la licence / essai serveur (SELECT NOW()) avec empreinte matérielle unique du poste
+            var empreinte = Core.Services.LicenceB2BHelper.CalculerEmpreintePoste();
             var etatLicence = await _services.LicenceService.VerifierAccesAsync(empreinte);
 
             if (!etatLicence.EstAutorise)

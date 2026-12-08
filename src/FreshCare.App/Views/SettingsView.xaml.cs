@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using FreshCare.Core.Services;
 using FreshCare.Infrastructure.Data;
 
 namespace FreshCare.App.Views;
@@ -8,11 +9,16 @@ namespace FreshCare.App.Views;
 public partial class SettingsView : UserControl
 {
     private readonly ParametresApplication _parametres;
+    private readonly LicenceService? _licenceService;
+    private readonly string _empreintePoste;
 
-    public SettingsView()
+    public SettingsView(LicenceService? licenceService = null, bool estAdmin = true)
     {
         InitializeComponent();
+        _licenceService = licenceService;
+        _empreintePoste = LicenceB2BHelper.CalculerEmpreintePoste();
         _parametres = AppSettingsManager.Charger();
+        CardLicenceB2B.Visibility = estAdmin ? Visibility.Visible : Visibility.Collapsed;
 
         var ipLocale = AppSettingsManager.ObtenirIpLocalePrincipale();
         TxtIpLocaleInfo.Text = $"Adresse IP de CE poste sur le Wi-Fi : {ipLocale} (à partager aux coéquipiers si ce PC héberge XAMPP)";
@@ -31,6 +37,66 @@ public partial class SettingsView : UserControl
         TxtSmtpNom.Text = _parametres.SmtpExpediteurNom;
         TxtSmtpUser.Text = _parametres.SmtpUtilisateur;
         TxtSmtpPass.Password = _parametres.SmtpMotDePasse;
+
+        Loaded += async (_, _) => await ChargerInfosLicenceAsync();
+    }
+
+    private async Task ChargerInfosLicenceAsync()
+    {
+        if (_licenceService is null) return;
+        try
+        {
+            var etat = await _licenceService.VerifierAccesAsync(_empreintePoste);
+            var postes = await _licenceService.ListerPostesEnregistresAsync();
+            TxtInfoLicenceActuelle.Text = $"Statut : {etat.Message} · Empreinte de ce poste : {_empreintePoste}";
+            TxtPostesAutorises.Text = $"Postes enregistrés sur cette base ({postes.Count}/{etat.LicenceActive?.MaxPostes ?? 5}) : {string.Join(", ", postes)}";
+        }
+        catch (Exception ex)
+        {
+            TxtInfoLicenceActuelle.Text = $"Info licence indisponible : {ex.Message}";
+        }
+    }
+
+    private void BtnGenererLicenceB2B_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (!int.TryParse(TxtLicMaxPostes.Text.Trim(), out var maxPostes))
+                throw new InvalidOperationException("Le nombre de postes doit être un entier (ex. 5).");
+            if (!int.TryParse(TxtLicJours.Text.Trim(), out var jours) || jours < 1)
+                throw new InvalidOperationException("La validité en jours doit être supérieure ou égale à 1.");
+
+            var cle = LicenceB2BHelper.GenererCertificatSigne(
+                TxtLicEntreprise.Text, TxtLicNiu.Text, maxPostes, DateTime.Today.AddDays(jours));
+            TxtCleGeneree.Text = cle;
+            TxtStatutLicenceB2B.Foreground = Brushes.SeaGreen;
+            TxtStatutLicenceB2B.Text = "Certificat B2B signé (HMAC-SHA256) généré ! Vous pouvez le copier ou cliquer sur 'Activer cette clé sur ce pressing'.";
+        }
+        catch (Exception ex)
+        {
+            TxtStatutLicenceB2B.Foreground = Brushes.Firebrick;
+            TxtStatutLicenceB2B.Text = ex.Message;
+        }
+    }
+
+    private async void BtnActiverLicenceB2B_Click(object sender, RoutedEventArgs e)
+    {
+        if (_licenceService is null) return;
+        try
+        {
+            if (string.IsNullOrWhiteSpace(TxtCleGeneree.Text))
+                throw new InvalidOperationException("Générez ou collez d'abord une clé de licence commerciale.");
+
+            var lic = await _licenceService.ActiverCleAsync(TxtCleGeneree.Text, _empreintePoste);
+            TxtStatutLicenceB2B.Foreground = Brushes.SeaGreen;
+            TxtStatutLicenceB2B.Text = $"Licence activée et scellée pour ce pressing jusqu'au {lic.DateExpiration:dd/MM/yyyy} ({lic.MaxPostes} postes max) !";
+            await ChargerInfosLicenceAsync();
+        }
+        catch (Exception ex)
+        {
+            TxtStatutLicenceB2B.Foreground = Brushes.Firebrick;
+            TxtStatutLicenceB2B.Text = ex.Message;
+        }
     }
 
     private ParametresApplication LireEtValider()
