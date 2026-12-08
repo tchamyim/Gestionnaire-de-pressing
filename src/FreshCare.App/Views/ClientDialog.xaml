@@ -1,0 +1,169 @@
+<Window x:Class="FreshCare.App.Views.ClientDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Fiche Client — Fresh &amp; Care"
+        Width="600" Height="640"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize"
+        Background="{StaticResource BgMainBrush}">
+    <Grid Margin="22">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- En-tête -->
+        <StackPanel Grid.Row="0" Margin="0,0,0,14">
+            <TextBlock Text="CLIENT FRESH &amp; CARE" FontSize="11" FontWeight="Bold" Foreground="{StaticResource GoldBrush}" />
+            <TextBlock x:Name="TxtTitre" Text="Nouveau client" FontSize="20" FontWeight="Bold" Foreground="{StaticResource NavyDeepBrush}" />
+        </StackPanel>
+
+        <!-- Formulaire -->
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <Border Style="{StaticResource FcCardStyle}">
+                <StackPanel>
+                    <TextBlock Text="Type de client" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,6" />
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                        <RadioButton x:Name="RbParticulier" Content="Particulier" IsChecked="True" Margin="0,0,24,0" FontWeight="SemiBold" Checked="TypeClient_Changed" />
+                        <RadioButton x:Name="RbProfessionnel" Content="Professionnel (Entreprise / Hôtel)" FontWeight="SemiBold" Checked="TypeClient_Changed" />
+                    </StackPanel>
+
+                    <!-- Champs Particulier -->
+                    <Grid x:Name="PanelParticulier" Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="130" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="Nom *" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4" />
+                            <TextBox x:Name="TxtNomPart" Style="{StaticResource FcTextBoxStyle}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Prénom *" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4" />
+                            <TextBox x:Name="TxtPrenom" Style="{StaticResource FcTextBoxStyle}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="4">
+                            <TextBlock Text="Points fidélité" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4" />
+                            <TextBox x:Name="TxtPointsFidelite" Style="{StaticResource FcTextBoxStyle}" Text="0" />
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Champs Professionnel -->
+                    <StackPanel x:Name="PanelProfessionnel" Visibility="Collapsed" Margin="0,0,0,10">
+                        <Grid Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="1.4*" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Raison sociale *" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4" />
+                                <TextBox x:Name="TxtRaisonSociale" Style="{StaticResource FcTextBoxStyle}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Nom du contact *" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4" />
+                                <TextBox x:Name="TxtNomContact" Style="{StaticResource FcTextBoxStyle}" />
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="130" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="150" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="NIU (N° Contribuable) *" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4" />
+                                <TextBox x:Name="TxtNiu" Style="{StaticResource FcTextBoxStyle}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Remise % (0-25)" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4" />
+                                <TextBox x:Name="TxtRemisePourcent" Style="{StaticResource FcTextBoxStyle}" Text="0" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="4">
+                                <TextBlock Text="Plafond crédit (F)" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4" />
+                                <TextBox x:Name="TxtPlafondCredit" Style="{StaticResource FcTextBoxStyle}" Text="0" />
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+
+                    <!-- Coordonnées communes -->
+                    <Grid Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="1.2*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="Téléphone *" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4" />
+                            <TextBox x:Name="TxtTelephone" Style="{StaticResource FcTextBoxStyle}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="WhatsApp" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4" />
+                            <TextBox x:Name="TxtWhatsApp" Style="{StaticResource FcTextBoxStyle}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="4">
+                            <TextBlock Text="E-mail" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4" />
+                            <TextBox x:Name="TxtEmail" Style="{StaticResource FcTextBoxStyle}" />
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Adresse -->
+                    <Grid Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="120" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="Rue" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4" />
+                            <TextBox x:Name="TxtRue" Style="{StaticResource FcTextBoxStyle}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Quartier" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4" />
+                            <TextBox x:Name="TxtQuartier" Style="{StaticResource FcTextBoxStyle}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="4">
+                            <TextBlock Text="Ville" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4" />
+                            <TextBox x:Name="TxtVille" Style="{StaticResource FcTextBoxStyle}" Text="Yaoundé" />
+                        </StackPanel>
+                    </Grid>
+
+                    <StackPanel Margin="0,0,0,10">
+                        <TextBlock Text="Repère de livraison" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4" />
+                        <TextBox x:Name="TxtRepere" Style="{StaticResource FcTextBoxStyle}" />
+                    </StackPanel>
+
+                    <StackPanel>
+                        <TextBlock Text="Préférences de lavage" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4" />
+                        <TextBox x:Name="TxtPreferences" Style="{StaticResource FcTextBoxStyle}" Height="56" TextWrapping="Wrap" AcceptsReturn="True" VerticalContentAlignment="Top" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </ScrollViewer>
+
+        <!-- Bannière d'erreur validation -->
+        <Border x:Name="BannerErreur" Grid.Row="2" Visibility="Collapsed"
+                Background="{StaticResource RedSoftBrush}" BorderBrush="{StaticResource RedAlertBrush}"
+                BorderThickness="1" CornerRadius="8" Padding="10,8" Margin="0,12,0,0">
+            <TextBlock x:Name="TxtErreur" Foreground="{StaticResource RedAlertBrush}" FontWeight="SemiBold" TextWrapping="Wrap" />
+        </Border>
+
+        <!-- Boutons -->
+        <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+            <Button Content="Annuler" Style="{StaticResource FcOutlineButtonStyle}" Margin="0,0,10,0" Click="BtnAnnuler_Click" />
+            <Button Content="Enregistrer" Style="{StaticResource FcPrimaryButtonStyle}" Click="BtnEnregistrer_Click" />
+        </StackPanel>
+    </Grid>
+</Window>

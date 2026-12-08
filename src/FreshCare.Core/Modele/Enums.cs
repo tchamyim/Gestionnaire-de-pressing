@@ -154,3 +154,10 @@ public enum EtatMachine
     EnMaintenance,
     EnPanne
 }
+
+/// <summary>Type d'un mouvement de consommable.</summary>
+public enum TypeMouvementConsommable
+{
+    Entree,
+    Sortie
+}

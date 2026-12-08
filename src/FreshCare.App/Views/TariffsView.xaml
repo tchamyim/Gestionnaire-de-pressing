@@ -1,0 +1,121 @@
+<UserControl x:Class="FreshCare.App.Views.TariffsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="{StaticResource BgMainBrush}">
+    <Grid Margin="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- En-tête -->
+        <Grid Grid.Row="0" Margin="0,0,0,18">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="200" />
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+                <TextBlock Text="CATALOGUE &amp; TARIFICATION (FCFA)" FontSize="11" FontWeight="Bold" Foreground="{StaticResource GoldBrush}" />
+                <TextBlock Text="Grille Tarifaire Officielle Fresh &amp; Care" FontSize="22" FontWeight="Bold" Foreground="{StaticResource NavyDeepBrush}" />
+            </StackPanel>
+            <StackPanel Grid.Column="1">
+                <TextBlock Text="Filtrer par catégorie" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4" />
+                <ComboBox Style="{StaticResource FcComboBoxStyle}"
+                          ItemsSource="{Binding FiltresCategorie}"
+                          SelectedItem="{Binding FiltreCategorie}" />
+            </StackPanel>
+        </Grid>
+
+        <!-- Alerte lecture seule hors Admin -->
+        <Border Grid.Row="1" Margin="0,0,0,14" Padding="12,9" CornerRadius="8"
+                Background="#FBF4E3" BorderBrush="{StaticResource GoldBrush}" BorderThickness="1"
+                Visibility="{Binding EstLectureSeule, Converter={StaticResource BoolToVis}}">
+            <TextBlock Text="Mode lecture seule : seul l'Administrateur / Gérant peut modifier les prix ou ajouter une prestation."
+                       FontWeight="SemiBold" Foreground="{StaticResource NavyDeepBrush}" />
+        </Border>
+
+        <!-- Contenu principal 2 colonnes -->
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="1.6*" />
+                <ColumnDefinition Width="18" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Liste tarifs -->
+            <Border Grid.Column="0" Style="{StaticResource FcCardStyle}" Padding="0">
+                <DataGrid Style="{StaticResource FcDataGridStyle}"
+                          ColumnHeaderStyle="{StaticResource FcDataGridHeaderStyle}"
+                          ItemsSource="{Binding Tarifs}"
+                          SelectedItem="{Binding TarifSelectionne}">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Code" Binding="{Binding Code}" Width="105" FontWeight="Bold" />
+                        <DataGridTextColumn Header="Désignation" Binding="{Binding Designation}" Width="*" />
+                        <DataGridTextColumn Header="Catégorie" Binding="{Binding Categorie}" Width="110" />
+                        <DataGridTextColumn Header="Prix base (FCFA)" Binding="{Binding PrixBase, StringFormat={}{0:N0} F}" Width="130" FontWeight="SemiBold" />
+                        <DataGridTextColumn Header="Coeff." Binding="{Binding CoefficientDefaut, StringFormat=×{0:0.##}}" Width="80" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </Border>
+
+            <!-- Panneau d'édition rapide (Admin) -->
+            <Border Grid.Column="2" Style="{StaticResource FcCardStyle}">
+                <StackPanel>
+                    <TextBlock Text="Édition / Nouvelle prestation" FontSize="16" FontWeight="Bold" Foreground="{StaticResource NavyDeepBrush}" Margin="0,0,0,14" />
+
+                    <TextBlock Text="Code prestation *" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4" />
+                    <TextBox Style="{StaticResource FcTextBoxStyle}" Text="{Binding CodeSaisie, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding EstAdmin}" Margin="0,0,0,10" />
+
+                    <TextBlock Text="Désignation *" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4" />
+                    <TextBox Style="{StaticResource FcTextBoxStyle}" Text="{Binding DesignationSaisie, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding EstAdmin}" Margin="0,0,0,10" />
+
+                    <TextBlock Text="Catégorie POO" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4" />
+                    <ComboBox Style="{StaticResource FcComboBoxStyle}" ItemsSource="{Binding CategoriesDisponibles}" SelectedItem="{Binding CategorieSaisie}" IsEnabled="{Binding EstAdmin}" Margin="0,0,0,10" />
+
+                    <Grid Margin="0,0,0,14">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="110" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="Prix de base (FCFA) *" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4" />
+                            <TextBox Style="{StaticResource FcTextBoxStyle}" Text="{Binding PrixSaisie, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding EstAdmin}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Coefficient *" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4" />
+                            <TextBox Style="{StaticResource FcTextBoxStyle}" Text="{Binding CoefficientSaisie, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding EstAdmin}" />
+                        </StackPanel>
+                    </Grid>
+
+                    <Border Margin="0,0,0,12" Padding="10,8" CornerRadius="8">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Visibility" Value="Visible" />
+                                <Setter Property="Background" Value="{StaticResource GreenSoftBrush}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding MessageInfo}" Value="{x:Null}">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding MessageInfo}" Value="">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding EstErreur}" Value="True">
+                                        <Setter Property="Background" Value="{StaticResource RedSoftBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <TextBlock Text="{Binding MessageInfo}" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" />
+                    </Border>
+
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Button Content="Effacer" Style="{StaticResource FcOutlineButtonStyle}" Command="{Binding NouveauModeCommand}" IsEnabled="{Binding EstAdmin}" Margin="0,0,8,0" />
+                        <Button Content="Enregistrer tarif" Style="{StaticResource FcPrimaryButtonStyle}" Command="{Binding AjouterOuMajCommand}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

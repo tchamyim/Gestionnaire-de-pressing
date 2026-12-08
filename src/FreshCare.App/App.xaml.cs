@@ -1,13 +1,14 @@
 ﻿using System.Windows;
 using FreshCare.App.Views;
 using FreshCare.Core.Modele;
-using FreshCare.Core.Services;
 using FreshCare.Infrastructure.Data;
 
 namespace FreshCare.App;
 
 public partial class App : Application
 {
+    private FreshCareAppServices? _services;
+
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
@@ -23,49 +24,43 @@ public partial class App : Application
                 return;
             }
 
-            var repoEmployes = new EmployeRepositoryMySql(factory);
-            var repoLicences = new LicenceRepositoryMySql(factory);
-            var repoAudit = new AuditRepositoryMySql(factory);
-
-            var auditService = new AuditService(repoAudit);
-            var authService = new AuthService(repoEmployes, auditService);
-            var licenceService = new LicenceService(repoLicences, auditService, () => factory.ObtenirHeureServeurAsync());
+            _services = new FreshCareAppServices(factory);
 
             // 1. Créer un compte Admin par défaut si la table employes est vide
-            var employes = await repoEmployes.ListerToutAsync();
+            var employes = await _services.RepoEmployes.ListerToutAsync();
             if (employes.Count == 0)
             {
-                await authService.CreerEmployeAsync(
+                await _services.AuthService.CreerEmployeAsync(
                     "ADM-001", "BOUGUIA", "Josiane", "699000000",
                     "fresh.care@gmail.com", "admin", "Admin123!", RoleEmploye.Admin);
             }
 
             // 2. Vérifier la licence / essai serveur (SELECT NOW())
             var empreinte = $"POSTE-{Environment.MachineName}";
-            var etatLicence = await licenceService.VerifierAccesAsync(empreinte);
+            var etatLicence = await _services.LicenceService.VerifierAccesAsync(empreinte);
 
             if (!etatLicence.EstAutorise)
             {
-                var fenLicence = new LicenceWindow(licenceService, empreinte, etatLicence.Message);
+                var fenLicence = new LicenceWindow(_services.LicenceService, empreinte, etatLicence.Message);
                 if (fenLicence.ShowDialog() != true)
                 {
                     Shutdown();
                     return;
                 }
-                etatLicence = await licenceService.VerifierAccesAsync(empreinte);
+                etatLicence = await _services.LicenceService.VerifierAccesAsync(empreinte);
             }
 
             // 3. Ouvrir l'écran de connexion (2 colonnes Fresh & Care)
-            var loginWin = new LoginWindow(authService, etatLicence.Message);
+            var loginWin = new LoginWindow(_services.AuthService, etatLicence.Message);
             if (loginWin.ShowDialog() != true || loginWin.EmployeConnecte is null)
             {
                 Shutdown();
                 return;
             }
 
-            // 4. Ouvrir la fenêtre principale filtrée selon le rôle
+            // 4. Ouvrir la fenêtre principale unifiée (5 modules branchés) filtrée selon le rôle
             var main = new MainWindow();
-            main.InitialiserSession(loginWin.EmployeConnecte, etatLicence.Message, repoEmployes, authService, auditService);
+            main.InitialiserSession(loginWin.EmployeConnecte, etatLicence.Message, _services);
             MainWindow = main;
             ShutdownMode = ShutdownMode.OnMainWindowClose;
             main.Show();
@@ -75,5 +70,11 @@ public partial class App : Application
             MessageBox.Show($"Erreur au démarrage : {ex.Message}", "Fresh & Care", MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown();
         }
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        _services?.Dispose();
+        base.OnExit(e);
     }
 }

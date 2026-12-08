@@ -1,0 +1,489 @@
+<!--
+    [T4.7] Junior — Module 4 : Vue WPF Dashboard (Design Fresh & Care)
+    4 cartes KPI · bande Parcours 3 étapes · Tickets récents + Caisse espèces (formulaire Entrée/Sortie)
+    · graphique 7 jours · étapes de l'atelier · alertes · aperçu de la grille tarifaire.
+    100 % WPF natif (zéro HTML). DataContext attendu : DashboardViewModel.
+-->
+<UserControl x:Class="FreshCare.App.Views.DashboardView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:FreshCare.App.ViewModels"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:DashboardViewModel}"
+             d:DesignWidth="1100" d:DesignHeight="1200"
+             FontFamily="Segoe UI">
+
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="../Themes/StylesModule4.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <Grid Background="#F4F7FA">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="28,24,28,28">
+
+                <!-- ═════════ En-tête ═════════ -->
+                <Grid Margin="0,0,0,20">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource M4.TitrePage}" Text="Tableau de bord" />
+                        <TextBlock Style="{StaticResource M4.SousTitre}" Margin="0,4,0,0">
+                            <Run Text="{Binding DateDuJour, Mode=OneWay}" />
+                            <Run Text="  ·  " />
+                            <Run Text="{Binding DerniereMiseAJour, Mode=OneWay}" />
+                        </TextBlock>
+                    </StackPanel>
+                    <Button Grid.Column="1" Style="{StaticResource M4.BoutonContour}" VerticalAlignment="Center"
+                            Command="{Binding ActualiserCommand}" ToolTip="Recharger les données depuis la base MySQL">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource M4.Icone}" FontSize="13" Margin="0,0,8,0" Text="&#xE72C;" />
+                            <TextBlock Text="Actualiser" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+
+                <Border Background="{StaticResource M4.RougePale}" BorderBrush="{StaticResource M4.Rouge}" BorderThickness="1"
+                        CornerRadius="8" Padding="12,8" Margin="0,0,0,16"
+                        Visibility="{Binding AMessageErreur, Converter={StaticResource M4.Visible}}">
+                    <TextBlock Text="{Binding MessageErreur}" Foreground="#B23B3B" TextWrapping="Wrap" />
+                </Border>
+
+                <!-- ═════════ 4 cartes KPI ═════════ -->
+                <UniformGrid Columns="4" Margin="-8,0">
+                    <Border Style="{StaticResource M4.Carte}" Margin="8,0">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource M4.Etiquette}" Text="CLIENTS ACTIFS" />
+                                <TextBlock Text="{Binding ClientsActifs}" FontSize="28" FontWeight="Bold"
+                                           Foreground="{StaticResource M4.Marine}" Margin="0,6,0,0" />
+                                <TextBlock Style="{StaticResource M4.SousTitre}" FontSize="12" Text="sur les 30 derniers jours" />
+                            </StackPanel>
+                            <Border Grid.Column="1" Width="40" Height="40" CornerRadius="10" VerticalAlignment="Top"
+                                    Background="{StaticResource M4.BleuPale}">
+                                <TextBlock Style="{StaticResource M4.Icone}" HorizontalAlignment="Center" Text="&#xE716;"
+                                           Foreground="{StaticResource M4.BleuClair}" />
+                            </Border>
+                        </Grid>
+                    </Border>
+
+                    <Border Style="{StaticResource M4.Carte}" Margin="8,0">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource M4.Etiquette}" Text="TICKETS EN COURS" />
+                                <TextBlock Text="{Binding TicketsEnCours}" FontSize="28" FontWeight="Bold"
+                                           Foreground="{StaticResource M4.Marine}" Margin="0,6,0,0" />
+                                <TextBlock Style="{StaticResource M4.SousTitre}" FontSize="12" Text="{Binding NombreRetards}" />
+                            </StackPanel>
+                            <Border Grid.Column="1" Width="40" Height="40" CornerRadius="10" VerticalAlignment="Top"
+                                    Background="{StaticResource M4.BleuPale}">
+                                <TextBlock Style="{StaticResource M4.Icone}" HorizontalAlignment="Center" Text="&#xE8A5;"
+                                           Foreground="{StaticResource M4.BleuClair}" />
+                            </Border>
+                        </Grid>
+                    </Border>
+
+                    <Border Style="{StaticResource M4.Carte}" Margin="8,0">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource M4.Etiquette}" Text="ARTICLES PRÊTS" />
+                                <TextBlock Text="{Binding ArticlesPrets}" FontSize="28" FontWeight="Bold"
+                                           Foreground="{StaticResource M4.Marine}" Margin="0,6,0,0" />
+                                <TextBlock Style="{StaticResource M4.SousTitre}" FontSize="12" Text="en attente de retrait" />
+                            </StackPanel>
+                            <Border Grid.Column="1" Width="40" Height="40" CornerRadius="10" VerticalAlignment="Top"
+                                    Background="{StaticResource M4.VertPale}">
+                                <TextBlock Style="{StaticResource M4.Icone}" HorizontalAlignment="Center" Text="&#xE73E;"
+                                           Foreground="{StaticResource M4.Vert}" />
+                            </Border>
+                        </Grid>
+                    </Border>
+
+                    <Border Style="{StaticResource M4.Carte}" Margin="8,0">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource M4.Etiquette}" Text="IMPAYÉS TOTAUX" />
+                                <TextBlock Text="{Binding ImpayesTotaux}" FontSize="22" FontWeight="Bold"
+                                           Foreground="{StaticResource M4.OrFonce}" Margin="0,10,0,2" />
+                                <TextBlock Style="{StaticResource M4.SousTitre}" FontSize="12" Text="reste à encaisser" />
+                            </StackPanel>
+                            <Border Grid.Column="1" Width="40" Height="40" CornerRadius="10" VerticalAlignment="Top"
+                                    Background="{StaticResource M4.OrPale}">
+                                <TextBlock Style="{StaticResource M4.Icone}" HorizontalAlignment="Center" Text="&#xE8C7;"
+                                           Foreground="{StaticResource M4.OrFonce}" />
+                            </Border>
+                        </Grid>
+                    </Border>
+                </UniformGrid>
+
+                <!-- ═════════ Bande « Parcours en 3 étapes » ═════════ -->
+                <Border Background="{StaticResource M4.Marine}" CornerRadius="10" Padding="22,16" Margin="0,16">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Orientation="Horizontal">
+                            <Border Width="34" Height="34" CornerRadius="17" Background="{StaticResource M4.Or}">
+                                <TextBlock Text="1" FontWeight="Bold" Foreground="{StaticResource M4.Marine}"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                                <TextBlock Text="Dépôt &amp; étiquetage" Foreground="White" FontWeight="SemiBold" />
+                                <TextBlock Text="Ticket, photos et réserves" Foreground="{StaticResource M4.GrisClair}" FontSize="12" />
+                            </StackPanel>
+                        </StackPanel>
+
+                        <TextBlock Grid.Column="1" Style="{StaticResource M4.Icone}" Margin="14,0" Text="&#xE76C;"
+                                   Foreground="{StaticResource M4.Or}" />
+
+                        <StackPanel Grid.Column="2" Orientation="Horizontal">
+                            <Border Width="34" Height="34" CornerRadius="17" Background="{StaticResource M4.Or}">
+                                <TextBlock Text="2" FontWeight="Bold" Foreground="{StaticResource M4.Marine}"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                                <TextBlock Text="Atelier &amp; contrôle qualité" Foreground="White" FontWeight="SemiBold" />
+                                <TextBlock Text="Lavage, séchage, repassage" Foreground="{StaticResource M4.GrisClair}" FontSize="12" />
+                            </StackPanel>
+                        </StackPanel>
+
+                        <TextBlock Grid.Column="3" Style="{StaticResource M4.Icone}" Margin="14,0" Text="&#xE76C;"
+                                   Foreground="{StaticResource M4.Or}" />
+
+                        <StackPanel Grid.Column="4" Orientation="Horizontal">
+                            <Border Width="34" Height="34" CornerRadius="17" Background="{StaticResource M4.Or}">
+                                <TextBlock Text="3" FontWeight="Bold" Foreground="{StaticResource M4.Marine}"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                                <TextBlock Text="Retrait ou livraison" Foreground="White" FontWeight="SemiBold" />
+                                <TextBlock Text="Paiement, reçu signé QR" Foreground="{StaticResource M4.GrisClair}" FontSize="12" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- ═════════ Tickets récents + Caisse espèces ═════════ -->
+                <Grid Margin="0,0,0,16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="2*" />
+                        <ColumnDefinition Width="16" />
+                        <ColumnDefinition Width="*" MinWidth="300" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Style="{StaticResource M4.Carte}">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Top" Style="{StaticResource M4.TitreCarte}" Margin="0,0,0,10"
+                                       Text="Tickets récents" />
+                            <DataGrid Style="{StaticResource M4.Grille}" ItemsSource="{Binding TicketsRecents}"
+                                      HorizontalScrollBarVisibility="Disabled">
+                                <DataGrid.Columns>
+                                    <DataGridTemplateColumn Header="Ticket" Width="1.3*">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="{Binding Numero}" FontWeight="SemiBold"
+                                                               Foreground="{StaticResource M4.Marine}" />
+                                                    <Border Background="{StaticResource M4.Or}" CornerRadius="4" Padding="5,1"
+                                                            Margin="6,0,0,0" VerticalAlignment="Center"
+                                                            Visibility="{Binding EstExpress, Converter={StaticResource M4.Visible}}">
+                                                        <TextBlock Text="EXPRESS" FontSize="9" FontWeight="Bold"
+                                                                   Foreground="{StaticResource M4.Marine}" />
+                                                    </Border>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTextColumn Header="Client" Width="1.5*" Binding="{Binding Client, Mode=OneWay}" />
+                                    <DataGridTextColumn Header="Dépôt" Width="*" Binding="{Binding Depot, Mode=OneWay}" />
+                                    <DataGridTemplateColumn Header="Statut" Width="1.3*">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <Border Style="{StaticResource M4.Badge}" Background="{Binding BadgeFond}">
+                                                    <TextBlock Text="{Binding Statut}" FontSize="12" FontWeight="SemiBold"
+                                                               Foreground="{Binding BadgeTexte}" />
+                                                </Border>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTextColumn Header="Reste" Width="*" Binding="{Binding Reste, Mode=OneWay}" />
+                                    <DataGridTemplateColumn Width="Auto">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <Button Style="{StaticResource M4.BoutonPetit}" Content="Encaisser"
+                                                        Command="{Binding DataContext.EncaisserCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                        CommandParameter="{Binding}"
+                                                        Visibility="{Binding PeutEncaisser, Converter={StaticResource M4.Visible}}" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </DockPanel>
+                    </Border>
+
+                    <Border Grid.Column="2" Style="{StaticResource M4.Carte}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource M4.TitreCarte}" Text="Caisse espèces" />
+
+                            <Border Background="{StaticResource M4.Marine}" CornerRadius="10" Padding="16,12" Margin="0,10,0,12">
+                                <StackPanel>
+                                    <TextBlock Text="SOLDE DU TIROIR" FontSize="11" FontWeight="SemiBold"
+                                               Foreground="{StaticResource M4.GrisClair}" />
+                                    <TextBlock Text="{Binding SoldeEspeces}" FontSize="26" FontWeight="Bold"
+                                               Foreground="{StaticResource M4.Or}" />
+                                    <TextBlock FontSize="11" TextWrapping="Wrap" Foreground="{StaticResource M4.GrisClair}"
+                                               Text="Espèces + entrées − sorties. Le Mobile Money, la carte et le virement n'entrent pas dans le tiroir." />
+                                </StackPanel>
+                            </Border>
+
+                            <Grid Margin="0,0,0,14">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource M4.Etiquette}" Text="ENCAISSÉ 7 JOURS" />
+                                    <TextBlock Text="{Binding Encaissements7Jours}" FontWeight="SemiBold" FontSize="14"
+                                               Foreground="{StaticResource M4.Marine}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock Style="{StaticResource M4.Etiquette}" Text="ENCAISSÉ 30 JOURS" />
+                                    <TextBlock Text="{Binding Encaissements30Jours}" FontWeight="SemiBold" FontSize="14"
+                                               Foreground="{StaticResource M4.Marine}" />
+                                </StackPanel>
+                            </Grid>
+
+                            <TextBlock Style="{StaticResource M4.Etiquette}" Text="MOUVEMENT MANUEL D'ESPÈCES" Margin="0,0,0,6" />
+                            <UniformGrid Columns="2" Margin="0,0,0,8">
+                                <RadioButton Style="{StaticResource M4.Segment}" GroupName="SensCaisse" Margin="0,0,4,0"
+                                             Content="Entrée" IsChecked="{Binding EstEntree}" />
+                                <RadioButton Style="{StaticResource M4.Segment}" GroupName="SensCaisse" Margin="4,0,0,0"
+                                             Content="Sortie" IsChecked="{Binding EstSortie}" />
+                            </UniformGrid>
+
+                            <TextBlock Style="{StaticResource M4.Etiquette}" Text="Montant (FCFA)" />
+                            <TextBox Style="{StaticResource M4.Champ}" Margin="0,4,0,0"
+                                     Text="{Binding MontantMouvement, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBlock Text="{Binding ApercuMontant}" FontSize="12" Foreground="{StaticResource M4.BleuClair}"
+                                       Margin="2,3,0,0" />
+
+                            <TextBlock Style="{StaticResource M4.Etiquette}" Text="Motif (ex. fond de caisse, achat lessive)" Margin="0,6,0,0" />
+                            <TextBox Style="{StaticResource M4.Champ}" Margin="0,4,0,10" MaxLength="120"
+                                     Text="{Binding MotifMouvement, UpdateSourceTrigger=PropertyChanged}" />
+
+                            <Button Style="{StaticResource M4.BoutonPrimaire}" Content="Enregistrer le mouvement"
+                                    Command="{Binding EnregistrerMouvementCommand}" />
+
+                            <TextBlock Text="{Binding MessageCaisse}" TextWrapping="Wrap" FontSize="12" Margin="0,8,0,0">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Foreground" Value="#2E9E5B" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding MessageCaisseEstErreur}" Value="True">
+                                                <Setter Property="Foreground" Value="#D64545" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+
+                            <TextBlock Style="{StaticResource M4.Etiquette}" Text="DERNIERS MOUVEMENTS" Margin="0,14,0,6" />
+                            <ItemsControl ItemsSource="{Binding DerniersMouvements}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="0,0,0,6">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Motif}" FontSize="12" Foreground="{StaticResource M4.Texte}"
+                                                           TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{Binding Heure}" FontSize="11" Foreground="{StaticResource M4.Gris}" />
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="1" Text="{Binding Montant}" FontSize="12" FontWeight="SemiBold"
+                                                       Foreground="{Binding Couleur}" VerticalAlignment="Center" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!-- ═════════ Graphique 7 jours + Étapes de l'atelier ═════════ -->
+                <Grid Margin="0,0,0,16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="16" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Style="{StaticResource M4.Carte}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource M4.TitreCarte}" Text="Encaissements — 7 derniers jours" />
+                            <TextBlock Style="{StaticResource M4.SousTitre}" Margin="0,2,0,0">
+                                <Run Text="Total : " />
+                                <Run Text="{Binding Encaissements7Jours, Mode=OneWay}" FontWeight="SemiBold" />
+                            </TextBlock>
+                            <ItemsControl ItemsSource="{Binding BarresSemaine}" Height="200" Margin="0,14,0,0">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <UniformGrid Rows="1" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="5,0" ToolTip="{Binding Infobulle}" Background="Transparent">
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="*" />
+                                                <RowDefinition Height="Auto" />
+                                            </Grid.RowDefinitions>
+                                            <StackPanel VerticalAlignment="Bottom">
+                                                <TextBlock Text="{Binding MontantCourt}" FontSize="11" HorizontalAlignment="Center"
+                                                           Foreground="{StaticResource M4.Gris}" Margin="0,0,0,4" />
+                                                <Border Height="{Binding Hauteur}" CornerRadius="6,6,2,2">
+                                                    <Border.Style>
+                                                        <Style TargetType="Border">
+                                                            <Setter Property="Background" Value="{StaticResource M4.BleuClair}" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding EstAujourdhui}" Value="True">
+                                                                    <Setter Property="Background" Value="{StaticResource M4.Or}" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Border.Style>
+                                                </Border>
+                                            </StackPanel>
+                                            <StackPanel Grid.Row="1" Margin="0,6,0,0">
+                                                <TextBlock Text="{Binding Jour}" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center"
+                                                           Foreground="{StaticResource M4.Marine}" />
+                                                <TextBlock Text="{Binding Date}" FontSize="10" HorizontalAlignment="Center"
+                                                           Foreground="{StaticResource M4.Gris}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Grid.Column="2" Style="{StaticResource M4.Carte}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource M4.TitreCarte}" Text="Atelier — répartition par étape" />
+                            <ItemsControl ItemsSource="{Binding Etapes}" Margin="0,14,0,0">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Margin="0,0,0,11">
+                                            <Grid>
+                                                <TextBlock Text="{Binding Libelle}" FontSize="13" Foreground="{StaticResource M4.Texte}" />
+                                                <TextBlock Text="{Binding Texte}" FontSize="12" HorizontalAlignment="Right"
+                                                           Foreground="{StaticResource M4.Gris}" />
+                                            </Grid>
+                                            <ProgressBar Style="{StaticResource M4.Progression}" Margin="0,5,0,0"
+                                                         Value="{Binding Pourcentage, Mode=OneWay}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!-- ═════════ Alertes + Aperçu de la grille tarifaire ═════════ -->
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="16" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Style="{StaticResource M4.Carte}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource M4.TitreCarte}" Text="Alertes" />
+                            <TextBlock Text="Aucune alerte : tout est en ordre." Foreground="{StaticResource M4.Vert}" Margin="0,12,0,0"
+                                       Visibility="{Binding AucuneAlerte, Converter={StaticResource M4.Visible}}" />
+                            <ItemsControl ItemsSource="{Binding Alertes}" Margin="0,12,0,0">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="{Binding Fond}" CornerRadius="8" Padding="12,9" Margin="0,0,0,8">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Style="{StaticResource M4.Icone}" VerticalAlignment="Top" Margin="0,2,12,0"
+                                                           Text="{Binding Glyphe}" Foreground="{Binding Couleur}" />
+                                                <StackPanel Grid.Column="1">
+                                                    <TextBlock Text="{Binding Titre}" FontWeight="SemiBold" Foreground="{StaticResource M4.Texte}" />
+                                                    <TextBlock Text="{Binding Detail}" FontSize="12" TextWrapping="Wrap"
+                                                               Foreground="{StaticResource M4.Gris}" />
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Grid.Column="2" Style="{StaticResource M4.Carte}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource M4.TitreCarte}" Text="Grille tarifaire (aperçu)" />
+                            <ItemsControl ItemsSource="{Binding ApercuTarifs}" Margin="0,12,0,0">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border BorderBrush="{StaticResource M4.Bordure}" BorderThickness="0,0,0,1" Padding="0,7">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding Designation}" FontWeight="SemiBold" Foreground="{StaticResource M4.Texte}" />
+                                                    <TextBlock Text="{Binding Categorie}" FontSize="11" Foreground="{StaticResource M4.Gris}" />
+                                                </StackPanel>
+                                                <TextBlock Grid.Column="1" Text="{Binding Prix}" FontWeight="SemiBold" VerticalAlignment="Center"
+                                                           Foreground="{StaticResource M4.Marine}" />
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>
