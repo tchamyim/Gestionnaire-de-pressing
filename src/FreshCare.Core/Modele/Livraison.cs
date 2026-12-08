@@ -86,6 +86,44 @@ public sealed class Livraison
         PreuveOuCommentaire = commentaire.Trim();
     }
 
+    /// <summary>Restaure un enregistrement persisté en appliquant les mêmes invariants de transition.</summary>
+    public static Livraison Restaurer(
+        int id,
+        int clientId,
+        int livreurId,
+        TypeMissionLivraison typeMission,
+        Adresse adresseLivraison,
+        DateTime dateLivraisonPrevue,
+        string creneauHoraire,
+        int? commandeId,
+        StatutLivraison statut,
+        DateTime? dateLivraisonEffective,
+        string? preuveOuCommentaire)
+    {
+        if (id <= 0)
+            throw new ArgumentOutOfRangeException(nameof(id));
+        var mission = new Livraison(clientId, livreurId, typeMission, adresseLivraison,
+            dateLivraisonPrevue, creneauHoraire, commandeId) { Id = id };
+        switch (statut)
+        {
+            case StatutLivraison.Planifiee when dateLivraisonEffective is null:
+                return mission;
+            case StatutLivraison.EnCours when dateLivraisonEffective is null:
+                mission.Demarrer();
+                return mission;
+            case StatutLivraison.Livree when dateLivraisonEffective is not null:
+                mission.Demarrer();
+                mission.Confirmer(dateLivraisonEffective.Value, preuveOuCommentaire);
+                return mission;
+            case StatutLivraison.EchecClientAbsent when dateLivraisonEffective is not null && !string.IsNullOrWhiteSpace(preuveOuCommentaire):
+                mission.Demarrer();
+                mission.SignalerClientAbsent(dateLivraisonEffective.Value, preuveOuCommentaire);
+                return mission;
+            default:
+                throw new ArgumentException("L'état persisté de la mission est incohérent.", nameof(statut));
+        }
+    }
+
     private static string? NormaliserPreuve(string? preuve)
         => string.IsNullOrWhiteSpace(preuve) ? null : preuve.Trim();
 }

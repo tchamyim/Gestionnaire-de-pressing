@@ -15,13 +15,16 @@
         </Grid.RowDefinitions>
         <StackPanel Margin="0,0,0,18">
             <TextBlock Text="Fresh &amp; Care" FontSize="27" FontWeight="Bold" Foreground="#09283C" />
-            <TextBlock Text="Le soin du linge, en toute simplicité." Foreground="#687985" Margin="0,3,0,0" />
+            <DockPanel Margin="0,3,0,0">
+                <TextBlock Text="Le soin du linge, en toute simplicité." Foreground="#687985" />
+                <TextBlock x:Name="SessionText" DockPanel.Dock="Right" Foreground="#536777" HorizontalAlignment="Right" />
+            </DockPanel>
         </StackPanel>
         <TabControl x:Name="ModuleTabs" Grid.Row="1" Background="Transparent" BorderThickness="0">
             <TabItem Header="Livraisons">
                 <views:DeliveriesView x:Name="VueLivraisons" />
             </TabItem>
-            <TabItem Header="Recherche par photo">
+            <TabItem x:Name="RecherchePhotoTab" Header="Recherche par photo">
                 <views:PhotoSearchView x:Name="VueRecherchePhoto" />
             </TabItem>
         </TabControl>

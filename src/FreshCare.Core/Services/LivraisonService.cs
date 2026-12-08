@@ -88,11 +88,11 @@ public sealed class LivraisonService
         var mission = await ObtenirMissionAsync(livraisonId);
         VerifierLivreurAssigne(mission, livreurId);
 
-        if (mission.TypeMission == TypeMissionLivraison.Livraison)
-            await _commandes.DemarrerLivraisonAsync(mission.CommandeId!.Value);
-
         mission.Demarrer();
-        await _livraisons.MettreAJourAsync(mission);
+        if (mission.TypeMission == TypeMissionLivraison.Livraison)
+            await _commandes.DemarrerLivraisonAsync(mission);
+        else
+            await _livraisons.MettreAJourAsync(mission);
         await _audit.EnregistrerAsync(livreurId, "MISSION_LIVRAISON_DEMARREE",
             $"Mission #{mission.Id}, type {mission.TypeMission}, client #{mission.ClientId}.");
     }
@@ -115,12 +115,15 @@ public sealed class LivraisonService
 
             // Le dépôt de commandes doit revérifier le solde/crédit et passer la commande à Livree
             // dans la même transaction pour résister aux mises à jour concurrentes.
-            if (!await _commandes.ConfirmerLivraisonAsync(commandeId, maintenant))
+            mission.Confirmer(maintenant, preuveOuCommentaire);
+            if (!await _commandes.ConfirmerLivraisonAsync(mission, maintenant))
                 throw new RetraitImpossibleException(etat.NumeroCommande, etat.ResteAPayer);
         }
-
-        mission.Confirmer(maintenant, preuveOuCommentaire);
-        await _livraisons.MettreAJourAsync(mission);
+        else
+        {
+            mission.Confirmer(maintenant, preuveOuCommentaire);
+            await _livraisons.MettreAJourAsync(mission);
+        }
         await _audit.EnregistrerAsync(livreurId, "MISSION_LIVRAISON_CONFIRMEE",
             $"Mission #{mission.Id}, commande #{mission.CommandeId?.ToString(CultureInfo.InvariantCulture) ?? "aucune"}, preuve: {mission.PreuveOuCommentaire ?? "non fournie"}.");
     }
@@ -134,11 +137,11 @@ public sealed class LivraisonService
         if (string.IsNullOrWhiteSpace(commentaire))
             throw new ArgumentException("Un commentaire est obligatoire.", nameof(commentaire));
 
-        if (mission.TypeMission == TypeMissionLivraison.Livraison)
-            await _commandes.RemettrePreteAsync(mission.CommandeId!.Value);
-
         mission.SignalerClientAbsent(_maintenant(), commentaire);
-        await _livraisons.MettreAJourAsync(mission);
+        if (mission.TypeMission == TypeMissionLivraison.Livraison)
+            await _commandes.RemettrePreteAsync(mission);
+        else
+            await _livraisons.MettreAJourAsync(mission);
         await _audit.EnregistrerAsync(livreurId, "MISSION_LIVRAISON_ECHEC",
             $"Mission #{mission.Id}, commande #{mission.CommandeId?.ToString(CultureInfo.InvariantCulture) ?? "aucune"}, motif: {commentaire.Trim()}.");
     }

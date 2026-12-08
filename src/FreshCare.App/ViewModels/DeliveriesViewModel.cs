@@ -1,17 +1,12 @@
 using System.Collections.ObjectModel;
 using FreshCare.App.Configuration;
 using FreshCare.Core.Modele;
+using FreshCare.Core.Modele.Interfaces;
 using FreshCare.Core.Services;
 
 namespace FreshCare.App.ViewModels;
 
 public sealed record LivreurOption(int Id, string NomComplet);
-
-public interface IDeliveryViewDataProvider
-{
-    Task<IReadOnlyList<LivreurOption>> ListerLivreursActifsAsync();
-    Task<decimal?> ObtenirResteAPayerAsync(int commandeId);
-}
 
 /// <summary>
 /// État de l'écran de planification et de la tournée quotidienne du livreur.
@@ -19,7 +14,7 @@ public interface IDeliveryViewDataProvider
 public sealed class DeliveriesViewModel : ViewModelBase
 {
     private readonly LivraisonService _service;
-    private readonly IDeliveryViewDataProvider _donnees;
+    private readonly ILivraisonViewDataProvider _donnees;
     private readonly int _employeConnecteId;
     private readonly bool _estLivreur;
     private string _message = "";
@@ -30,6 +25,7 @@ public sealed class DeliveriesViewModel : ViewModelBase
     private string _creneau = "09:00-11:00";
     private string _preuveOuCommentaire = "";
     private DateTime? _datePrevue = DateTime.Today.AddDays(1);
+    private DateTime? _dateFiltreMissions = DateTime.Today;
     private int? _clientId;
     private int? _commandeId;
     private TypeMissionLivraison _typeMission = TypeMissionLivraison.Livraison;
@@ -59,6 +55,7 @@ public sealed class DeliveriesViewModel : ViewModelBase
     public string Creneau { get => _creneau; set => SetProperty(ref _creneau, value); }
     public string PreuveOuCommentaire { get => _preuveOuCommentaire; set => SetProperty(ref _preuveOuCommentaire, value); }
     public DateTime? DatePrevue { get => _datePrevue; set => SetProperty(ref _datePrevue, value); }
+    public DateTime? DateFiltreMissions { get => _dateFiltreMissions; set => SetProperty(ref _dateFiltreMissions, value); }
     public int? ClientId { get => _clientId; set => SetProperty(ref _clientId, value); }
     public int? CommandeId { get => _commandeId; set => SetProperty(ref _commandeId, value); }
     public TypeMissionLivraison TypeMission { get => _typeMission; set => SetProperty(ref _typeMission, value); }
@@ -92,7 +89,7 @@ public sealed class DeliveriesViewModel : ViewModelBase
 
     public DeliveriesViewModel(
         LivraisonService service,
-        IDeliveryViewDataProvider donnees,
+        ILivraisonViewDataProvider donnees,
         int employeConnecteId,
         RoleEmploye role)
     {
@@ -119,7 +116,7 @@ public sealed class DeliveriesViewModel : ViewModelBase
             {
                 LivreursActifs.Clear();
                 foreach (var livreur in await _donnees.ListerLivreursActifsAsync())
-                    LivreursActifs.Add(livreur);
+                    LivreursActifs.Add(new LivreurOption(livreur.Id, livreur.NomComplet));
                 LivreurSelectionne ??= LivreursActifs.FirstOrDefault();
             }
             await ActualiserAsync();
@@ -137,12 +134,12 @@ public sealed class DeliveriesViewModel : ViewModelBase
         try
         {
             var missions = EstLivreur
-                ? await _service.ListerMissionsParLivreurAsync(_employeConnecteId, DatePrevue ?? DateTime.Today)
-                : await _service.ListerMissionsAsync(DatePrevue ?? DateTime.Today);
+                ? await _service.ListerMissionsParLivreurAsync(_employeConnecteId, DateFiltreMissions ?? DateTime.Today)
+                : await _service.ListerMissionsAsync(DateFiltreMissions ?? DateTime.Today);
             Missions.Clear();
             foreach (var mission in missions)
                 Missions.Add(mission);
-            Message = $"{missions.Count} mission(s) pour le {DatePrevue ?? DateTime.Today:dd/MM/yyyy}.";
+            Message = $"{missions.Count} mission(s) pour le {DateFiltreMissions ?? DateTime.Today:dd/MM/yyyy}.";
         }
         catch (Exception ex)
         {

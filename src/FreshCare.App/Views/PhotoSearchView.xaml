@@ -1,7 +1,11 @@
 <UserControl x:Class="FreshCare.App.Views.PhotoSearchView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:controls="clr-namespace:FreshCare.App.Controls">
+             xmlns:controls="clr-namespace:FreshCare.App.Controls"
+             xmlns:converters="clr-namespace:FreshCare.App.Converters">
+    <UserControl.Resources>
+        <converters:StatutCommandeConverter x:Key="StatutCommandeConverter" />
+    </UserControl.Resources>
     <Grid Background="#F4F7FA" Margin="22">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -34,7 +38,7 @@
                     <DataGridTextColumn Header="Client" Binding="{Binding NomClient}" Width="150" />
                     <DataGridTextColumn Header="Ticket" Binding="{Binding NumeroCommande}" Width="125" />
                     <DataGridTextColumn Header="Article" Binding="{Binding DesignationArticle}" Width="*" />
-                    <DataGridTextColumn Header="Statut" Binding="{Binding StatutActuel}" Width="140" />
+                    <DataGridTextColumn Header="Statut" Binding="{Binding StatutActuel, Converter={StaticResource StatutCommandeConverter}}" Width="140" />
                     <DataGridTextColumn Header="Cintre" Binding="{Binding EmplacementCintre}" Width="85" />
                     <DataGridTextColumn Header="Similarité" Binding="{Binding ScoreSimilarite, StringFormat={}{0:P0}}" Width="90" />
                     <DataGridTextColumn Header="Moteur" Binding="{Binding MoteurUtilise}" Width="90" />

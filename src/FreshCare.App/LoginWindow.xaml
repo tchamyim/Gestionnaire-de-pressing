@@ -1,0 +1,29 @@
+<Window x:Class="FreshCare.App.LoginWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Connexion — Fresh &amp; Care" Height="420" Width="440"
+        WindowStartupLocation="CenterScreen" ResizeMode="NoResize" Background="#F4F7F9">
+    <Grid Margin="30">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <StackPanel Margin="0,0,0,22">
+            <TextBlock Text="Fresh &amp; Care" FontSize="26" FontWeight="Bold" Foreground="#09283C" />
+            <TextBlock Text="Connectez-vous avec votre compte employé." Margin="0,4,0,0" Foreground="#536777" />
+        </StackPanel>
+        <TextBlock Grid.Row="1" Text="Identifiant" Foreground="#09283C" />
+        <TextBox x:Name="LoginInput" Grid.Row="2" Height="36" Margin="0,5,0,14" Padding="8" />
+        <TextBlock Grid.Row="3" Text="Mot de passe" Foreground="#09283C" />
+        <PasswordBox x:Name="PasswordInput" Grid.Row="4" Height="36" Margin="0,5,0,14" Padding="8" VerticalAlignment="Top" />
+        <StackPanel Grid.Row="5">
+            <TextBlock x:Name="MessageText" TextWrapping="Wrap" Foreground="#A74242" Margin="0,0,0,10" />
+            <Button x:Name="ConnexionButton" Content="Se connecter" Click="Connexion_Click" Height="40"
+                    Background="#09283C" Foreground="White" FontWeight="SemiBold" />
+        </StackPanel>
+    </Grid>
+</Window>

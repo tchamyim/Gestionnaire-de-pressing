@@ -1,6 +1,7 @@
 using System.Text.Json;
 using FreshCare.Core.Modele.Interfaces;
 using FreshCare.Infrastructure.IA;
+using OpenCvSharp;
 
 namespace FreshCare.Infrastructure.Vision;
 
@@ -54,20 +55,63 @@ public sealed class MoteurGeminiCloud(GeminiInteractionsClient client) : IMoteur
         if (candidatsActifs.Count == 0)
             return [];
 
-        var candidats = candidatsActifs.Select(candidat => new
+        var moteurLocal = new MoteurVisionLocal();
+        var signatureCapture = moteurLocal.CalculerHistogrammeCouleur(photoCaptureJpeg);
+        var candidats = candidatsActifs
+            .Select(candidat => new
+            {
+                Candidat = candidat,
+                ScoreLocal = moteurLocal.ComparerSignatures(signatureCapture, candidat.SignatureLocale)
+            })
+            .OrderByDescending(element => element.ScoreLocal)
+            .Take(8)
+            .ToList();
+        var photosCandidates = new List<(CandidatPhotoArticle Candidat, byte[] Image)>();
+        foreach (var element in candidats)
         {
-            articleId = candidat.ArticleId,
-            designation = candidat.DesignationArticle,
-            description = candidat.DescriptionIA ?? string.Empty,
-            signatureCouleurLocale = candidat.SignatureLocale
-        }).ToArray();
-        var contexte = "Compare la photo aux vêtements candidats. Retourne seulement un JSON conforme au schéma, avec au plus trois articleId présents dans la liste. confidence est un nombre entre 0 et 1. Si aucun candidat ne convient, retourne matches vide. Candidats: "
-            + JsonSerializer.Serialize(candidats);
-        object[] input =
-        [
+            if (!File.Exists(element.Candidat.CheminPhotoDepot))
+                continue;
+            try
+            {
+                var source = await File.ReadAllBytesAsync(element.Candidat.CheminPhotoDepot).ConfigureAwait(false);
+                using var image = Cv2.ImDecode(source, ImreadModes.Color);
+                if (image.Empty())
+                    continue;
+                var coteLong = Math.Max(image.Width, image.Height);
+                var facteur = Math.Min(1d, 480d / coteLong);
+                var taille = new Size(Math.Max(1, (int)(image.Width * facteur)), Math.Max(1, (int)(image.Height * facteur)));
+                using var reduite = new Mat();
+                Cv2.Resize(image, reduite, taille, 0, 0, InterpolationFlags.Area);
+                Cv2.ImEncode(".jpg", reduite, out var bytes, new ImageEncodingParam(ImwriteFlags.JpegQuality, 65));
+                if (bytes.Length > 0)
+                    photosCandidates.Add((element.Candidat, bytes));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or OpenCVException)
+            {
+                // Un fichier de dépôt illisible est ignoré; les autres photos restent comparables.
+            }
+        }
+
+        if (photosCandidates.Count == 0)
+            return [];
+
+        var contexte = "L'image cible est suivie de photos candidates dans le même ordre que cette liste. Compare réellement les photos, avec priorité à la forme et aux couleurs. Retourne au plus trois articleId présents ici et une confiance entre 0 et 1. N'invente aucun identifiant. Si aucune photo ne correspond, retourne matches vide. Candidats: "
+            + JsonSerializer.Serialize(photosCandidates.Select(photo => new
+            {
+                articleId = photo.Candidat.ArticleId,
+                designation = photo.Candidat.DesignationArticle,
+                description = photo.Candidat.DescriptionIA ?? string.Empty
+            }));
+        var input = new List<object>
+        {
             new { type = "text", text = contexte },
-            new { type = "image", data = Convert.ToBase64String(photoCaptureJpeg), mime_type = "image/jpeg" }
-        ];
+            new { type = "image", data = Convert.ToBase64String(WebcamService.CompresserJpeg(photoCaptureJpeg, 640, 72)), mime_type = "image/jpeg" }
+        };
+        foreach (var photo in photosCandidates)
+        {
+            input.Add(new { type = "text", text = $"Photo candidate {photo.Candidat.ArticleId}, {photo.Candidat.DesignationArticle}" });
+            input.Add(new { type = "image", data = Convert.ToBase64String(photo.Image), mime_type = "image/jpeg" });
+        }
 
         var json = await client.GenererTexteAsync(input, new
         {

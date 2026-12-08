@@ -5,12 +5,6 @@ using FreshCare.Core.Modele.Interfaces;
 
 namespace FreshCare.App.ViewModels;
 
-public interface IPhotoSearchCandidateProvider
-{
-    /// <summary>Retourne uniquement les articles des commandes non livrées.</summary>
-    Task<List<CandidatPhotoArticle>> ListerCandidatsActifsAsync();
-}
-
 public sealed class PhotoSearchViewModel : ViewModelBase
 {
     private readonly IServiceVision _vision;

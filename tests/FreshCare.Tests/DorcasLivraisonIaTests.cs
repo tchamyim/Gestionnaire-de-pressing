@@ -84,17 +84,17 @@ public sealed class DorcasLivraisonIaTests
         public bool DemarrageEnregistre { get; private set; }
         public bool ConfirmationEnregistree { get; private set; }
         public Task<EtatCommandeLivraison?> ObtenirEtatLivraisonAsync(int commandeId) => Task.FromResult(Etat);
-        public Task DemarrerLivraisonAsync(int commandeId)
+        public Task DemarrerLivraisonAsync(Livraison mission)
         {
             DemarrageEnregistre = true;
             return Task.CompletedTask;
         }
-        public Task<bool> ConfirmerLivraisonAsync(int commandeId, DateTime dateEffective)
+        public Task<bool> ConfirmerLivraisonAsync(Livraison mission, DateTime dateEffective)
         {
             ConfirmationEnregistree = true;
             return Task.FromResult(true);
         }
-        public Task RemettrePreteAsync(int commandeId) => Task.CompletedTask;
+        public Task RemettrePreteAsync(Livraison mission) => Task.CompletedTask;
     }
 
     private sealed class AuditLivraisonFactice : ILivraisonAuditSink

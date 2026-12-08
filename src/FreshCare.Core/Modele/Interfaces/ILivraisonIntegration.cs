@@ -30,9 +30,40 @@ public sealed record EtatCommandeLivraison(
 public interface ICommandeLivraisonGateway
 {
     Task<EtatCommandeLivraison?> ObtenirEtatLivraisonAsync(int commandeId);
-    Task DemarrerLivraisonAsync(int commandeId);
-    Task<bool> ConfirmerLivraisonAsync(int commandeId, DateTime dateEffective);
-    Task RemettrePreteAsync(int commandeId);
+    Task DemarrerLivraisonAsync(Livraison mission);
+    Task<bool> ConfirmerLivraisonAsync(Livraison mission, DateTime dateEffective);
+    Task RemettrePreteAsync(Livraison mission);
+}
+
+public interface IPhotoArticleRepository
+{
+    Task<int> AjouterAsync(PhotoArticle photo);
+    Task<IReadOnlyList<PhotoArticle>> ListerParArticleAsync(int articleId);
+}
+
+public interface ILivraisonViewDataProvider
+{
+    Task<IReadOnlyList<LivreurActif>> ListerLivreursActifsAsync();
+    Task<decimal?> ObtenirResteAPayerAsync(int commandeId);
+}
+
+public sealed record LivreurActif(int Id, string NomComplet);
+
+public interface IPhotoSearchCandidateProvider
+{
+    Task<List<CandidatPhotoArticle>> ListerCandidatsActifsAsync();
+}
+
+public interface IPhotoArticleIndexeur
+{
+    Task<PhotoArticle> IndexerAsync(int articleId, byte[] imageJpeg, string cheminFichier);
+}
+
+public sealed record SessionEmploye(int Id, string Login, string NomComplet, RoleEmploye Role);
+
+public interface IServiceAuthentification
+{
+    Task<SessionEmploye> ConnexionAsync(string login, string motDePasse);
 }
 
 /// <summary>

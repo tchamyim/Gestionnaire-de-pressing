@@ -9,6 +9,8 @@
     <PackageReference Include="OpenCvSharp4.runtime.win" Version="4.13.0.20261107" />
     <PackageReference Include="NAudio" Version="3.3.0" />
     <PackageReference Include="System.Speech" Version="10.0.15" />
+    <PackageReference Include="MySqlConnector" Version="2.6.2" />
+    <PackageReference Include="BCrypt.Net-Next" Version="4.2.0" />
   </ItemGroup>
 
   <PropertyGroup>

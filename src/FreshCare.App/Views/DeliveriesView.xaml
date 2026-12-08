@@ -52,7 +52,7 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <DockPanel Margin="0,0,0,10">
-                    <DatePicker SelectedDate="{Binding DatePrevue}" Width="150" DockPanel.Dock="Left" />
+                    <DatePicker SelectedDate="{Binding DateFiltreMissions}" Width="150" DockPanel.Dock="Left" />
                     <Button Content="Actualiser" Command="{Binding ActualiserCommand}" Margin="8,0,0,0" Padding="12,5" Background="#EAF4FB" Foreground="#09283C" />
                 </DockPanel>
                 <DataGrid Grid.Row="1" ItemsSource="{Binding Missions}" SelectedItem="{Binding MissionSelectionnee}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column" Background="White" BorderBrush="#E5EBF0">
