@@ -63,6 +63,7 @@ public sealed class FreshCareAppServices : IDisposable
     public LivraisonService LivraisonService { get; }
     public ILivraisonViewDataProvider LivraisonViewData { get; }
     public IServiceVision ServiceVision { get; }
+    public IPhotoArticleIndexeur PhotoArticleIndexeur { get; }
     public IPhotoSearchCandidateProvider PhotoSearchCandidates { get; }
     public IServiceVocalNaya ServiceVocalNaya { get; }
     public ICaptureMicrophone CaptureMicrophone { get; }
@@ -129,6 +130,9 @@ public sealed class FreshCareAppServices : IDisposable
         ServiceVision = new ServiceVisionHybride(
             new MoteurVisionLocal(),
             _gemini is null ? null : new MoteurGeminiCloud(_gemini));
+        PhotoArticleIndexeur = new PhotoArticleService(
+            new PhotoArticleMySqlRepository(persistenceFactory),
+            ServiceVision);
         LivraisonService = new LivraisonService(
             new LivraisonMySqlRepository(persistenceFactory),
             new EmployeActiviteMySqlProvider(persistenceFactory),

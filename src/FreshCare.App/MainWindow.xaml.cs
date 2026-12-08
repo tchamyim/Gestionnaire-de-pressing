@@ -188,7 +188,8 @@ public partial class MainWindow : Window
             _services.TarifService,
             _services.PressingService,
             _employeConnecte.Id,
-            _services.CaisseService);
+            _services.CaisseService,
+            _services.PhotoArticleIndexeur);
         ZoneContenuPrincipal.Content = new NewOrderView(vm);
     }
 

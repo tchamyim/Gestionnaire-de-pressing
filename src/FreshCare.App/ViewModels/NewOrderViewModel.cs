@@ -31,6 +31,8 @@ public sealed class NewOrderViewModel : ObservableObject
     private readonly PressingService _pressingService;
     private readonly int _employeActifId;
     private readonly CaisseService? _caisseService;
+    private readonly Core.Modele.Interfaces.IPhotoArticleIndexeur? _photoIndexeur;
+    private byte[]? _bytesPhotoTemp;
 
     private Client? _clientSelectionne;
     private TarifReference? _tarifSelectionne;
@@ -67,17 +69,26 @@ public sealed class NewOrderViewModel : ObservableObject
         TarifService tarifService,
         PressingService pressingService,
         int? employeActifId = null,
-        CaisseService? caisseService = null)
+        CaisseService? caisseService = null,
+        Core.Modele.Interfaces.IPhotoArticleIndexeur? photoIndexeur = null)
     {
         _clientService = clientService;
         _tarifService = tarifService;
         _pressingService = pressingService;
         _employeActifId = employeActifId ?? DemoAppContext.Instance.EmployeActifId;
         _caisseService = caisseService;
+        _photoIndexeur = photoIndexeur;
 
         AjouterArticleCommand = new RelayCommand(_ => AjouterArticleAuPanier());
         RetirerArticleCommand = new RelayCommand(p => RetirerArticleDuPanier(p as PanierArticleRow));
         EnregistrerDepotCommand = new AsyncRelayCommand(_ => EnregistrerDepotAsync());
+    }
+
+    public void DefinirPhotoCapturee(string cheminFichier, byte[] imageJpeg)
+    {
+        CheminPhotoTemp = cheminFichier;
+        _bytesPhotoTemp = imageJpeg;
+        DefinirMessage($"Photo capturée et prête pour l'indexation IA : {System.IO.Path.GetFileName(cheminFichier)}", false);
     }
 
     public ObservableCollection<Client> Clients { get; } = [];
@@ -432,13 +443,32 @@ public sealed class NewOrderViewModel : ObservableObject
                 await _caisseService.EnregistrerPaiementAsync(commande.Id, acompte, ModePaiement.Especes, _employeActifId);
             }
 
+            string infoPhoto = string.Empty;
+            if (_photoIndexeur is not null && !string.IsNullOrWhiteSpace(CheminPhotoTemp) && commande.Articles.Count > 0)
+            {
+                try
+                {
+                    var bytes = _bytesPhotoTemp ?? (System.IO.File.Exists(CheminPhotoTemp) ? await System.IO.File.ReadAllBytesAsync(CheminPhotoTemp) : null);
+                    if (bytes is { Length: > 0 } && commande.Articles[0].Id > 0)
+                    {
+                        await _photoIndexeur.IndexerAsync(commande.Articles[0].Id, bytes, CheminPhotoTemp);
+                        infoPhoto = " · Photo indexée pour Recherche IA !";
+                    }
+                }
+                catch
+                {
+                    infoPhoto = " · (Photo non indexée)";
+                }
+            }
+
             DernierResumeTicket = commande.GenererResumeTexte();
-            DefinirMessage($"Dépôt {commande.Numero} enregistré ! Total : {commande.MontantTotal:N0} FCFA.", false);
+            DefinirMessage($"Dépôt {commande.Numero} enregistré ! Total : {commande.MontantTotal:N0} FCFA{infoPhoto}", false);
 
             Panier.Clear();
             AcompteTexte = "0";
             FraisLivraisonTexte = "0";
             CheminPhotoTemp = null;
+            _bytesPhotoTemp = null;
             RecalculerTotaux();
         }
         catch (Exception ex)

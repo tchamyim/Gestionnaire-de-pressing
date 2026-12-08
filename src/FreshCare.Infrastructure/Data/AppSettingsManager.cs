@@ -73,7 +73,9 @@ public static class AppSettingsManager
                 resultat.SmtpExpediteurNom = smtp["ExpediteurNom"]?.GetValue<string>() ?? "Fresh & Care";
             }
 
-            resultat.GeminiApiKey = root["Gemini"]?["ApiKey"]?.GetValue<string>() ?? "";
+            resultat.GeminiApiKey = root["IA"]?["GeminiApiKey"]?.GetValue<string>()
+                ?? root["Gemini"]?["ApiKey"]?.GetValue<string>()
+                ?? "";
         }
         catch
         {
@@ -104,9 +106,10 @@ public static class AppSettingsManager
                 ["ExpediteurAdresse"] = p.SmtpUtilisateur.Trim(),
                 ["ExpediteurNom"] = p.SmtpExpediteurNom.Trim()
             },
-            ["Gemini"] = new JsonObject
+            ["IA"] = new JsonObject
             {
-                ["ApiKey"] = p.GeminiApiKey.Trim()
+                ["GeminiApiKey"] = p.GeminiApiKey.Trim(),
+                ["PrefererCloud"] = !string.IsNullOrWhiteSpace(p.GeminiApiKey)
             }
         };
 

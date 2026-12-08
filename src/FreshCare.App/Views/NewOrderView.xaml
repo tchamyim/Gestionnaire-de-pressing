@@ -226,7 +226,7 @@
                                 <Button Grid.Column="4" Content="+ Ajouter au panier" Style="{StaticResource FcPrimaryButtonStyle}" Command="{Binding AjouterArticleCommand}" VerticalAlignment="Bottom" />
                             </Grid>
 
-                            <!-- Zone réservée pour intégration WebcamCaptureControl (T5.4 Dorcas) -->
+                            <!-- Capture Photo Webcam / Import (Module Dorcas T5.4 branché sur photos_articles) -->
                             <Border x:Name="WebcamCaptureHost" Background="#F8FAFC" BorderBrush="#CFDCE6" BorderThickness="1" CornerRadius="8" Padding="12">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
@@ -234,10 +234,13 @@
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <StackPanel VerticalAlignment="Center">
-                                        <TextBlock Text="Zone Capture Photo Webcam (Intégration WebcamCaptureControl — Module Dorcas T5.4)" FontWeight="SemiBold" FontSize="12.5" Foreground="{StaticResource NavyDeepBrush}" />
-                                        <TextBlock x:Name="TxtPhotoStatut" Text="Prête pour le branchement du contrôle webcam en Phase 4 (ou import photo local ci-contre)." FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" />
+                                        <TextBlock Text="Photo de l'article (Webcam ou Fichier — Indexation IA automatique)" FontWeight="SemiBold" FontSize="12.5" Foreground="{StaticResource NavyDeepBrush}" />
+                                        <TextBlock x:Name="TxtPhotoStatut" Text="Prenez une photo via webcam ou importez une image : elle sera indexée dans MySQL pour la Recherche Photo IA." FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
                                     </StackPanel>
-                                    <Button Grid.Column="1" Content="Joindre image test..." Style="{StaticResource FcOutlineButtonStyle}" Click="BtnJoindrePhoto_Click" />
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Button Content="📷 Webcam..." Style="{StaticResource FcPrimaryButtonStyle}" Margin="0,0,8,0" Click="BtnWebcam_Click" />
+                                        <Button Content="Importer image..." Style="{StaticResource FcOutlineButtonStyle}" Click="BtnJoindrePhoto_Click" />
+                                    </StackPanel>
                                 </Grid>
                             </Border>
                         </StackPanel>
