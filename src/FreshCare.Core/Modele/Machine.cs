@@ -14,9 +14,9 @@ public sealed class Machine
     public Machine(string reference, string nom, TypeMachine type, decimal capaciteKg = 10m,
         EtatMachine etat = EtatMachine.Disponible, DateTime? dateDerniereMaintenance = null)
     {
-        if (string.IsNullOrWhiteSpace(reference)) throw new ArgumentException("La référence est obligatoire.", nameof(reference));
-        if (string.IsNullOrWhiteSpace(nom)) throw new ArgumentException("Le nom est obligatoire.", nameof(nom));
-        if (capaciteKg <= 0) throw new ArgumentOutOfRangeException(nameof(capaciteKg));
+        if (string.IsNullOrWhiteSpace(reference)) throw new ArgumentException("La référence de la machine est obligatoire (ex. LAV-01).", nameof(reference));
+        if (string.IsNullOrWhiteSpace(nom)) throw new ArgumentException("Le nom de la machine est obligatoire.", nameof(nom));
+        if (capaciteKg < 0) throw new ArgumentOutOfRangeException(nameof(capaciteKg), "La capacité (kg) ne peut pas être négative (mettez 0 pour une presse ou table à repasser).");
         Reference = reference.Trim().ToUpperInvariant();
         Nom = nom.Trim();
         Type = type;
@@ -27,8 +27,8 @@ public sealed class Machine
 
     public void Modifier(string nom, TypeMachine type, decimal capaciteKg)
     {
-        if (string.IsNullOrWhiteSpace(nom)) throw new ArgumentException("Le nom est obligatoire.", nameof(nom));
-        if (capaciteKg <= 0) throw new ArgumentOutOfRangeException(nameof(capaciteKg));
+        if (string.IsNullOrWhiteSpace(nom)) throw new ArgumentException("Le nom de la machine est obligatoire.", nameof(nom));
+        if (capaciteKg < 0) throw new ArgumentOutOfRangeException(nameof(capaciteKg), "La capacité (kg) ne peut pas être négative (mettez 0 pour une presse ou table à repasser).");
         Nom = nom.Trim();
         Type = type;
         CapaciteKg = capaciteKg;

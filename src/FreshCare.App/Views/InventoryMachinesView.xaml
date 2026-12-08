@@ -102,7 +102,7 @@
                                                 <TextBlock Text="{Binding Nom}" Foreground="{StaticResource RedBrush}" />
                                                 <TextBlock Text=" : " Foreground="{StaticResource RedBrush}" />
                                                 <TextBlock Text="{Binding QuantiteStock}" Foreground="{StaticResource RedBrush}" />
-                                                <TextBlock Text=" {Binding Unite}" Foreground="{StaticResource RedBrush}" />
+                                                <TextBlock Text="{Binding Unite, StringFormat=' {0}'}" Foreground="{StaticResource RedBrush}" />
                                             </StackPanel>
                                         </DataTemplate></ItemsControl.ItemTemplate>
                                     </ItemsControl>

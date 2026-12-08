@@ -16,7 +16,11 @@ public partial class OrdersAtelierView : UserControl
         _viewModel = new OrdersAtelierViewModel(service, employe);
         DataContext = _viewModel;
         _viewModel.DemanderControleQualite += OuvrirDialogueQualite;
-        Loaded += async (_, _) => await _viewModel.ChargerAsync();
+        Loaded += async (_, _) =>
+        {
+            try { await _viewModel.ChargerAsync(); }
+            catch (Exception ex) { _viewModel.Message = $"Erreur de chargement Atelier : {ex.Message}"; }
+        };
     }
 
     private async void OuvrirDialogueQualite(Commande commande)

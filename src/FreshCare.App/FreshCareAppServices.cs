@@ -104,11 +104,6 @@ public sealed class FreshCareAppServices : IDisposable
         TarifService = new TarifService(RepoTarifs, auditCallback);
         PressingService = new PressingService(RepoCommandes, RepoClients, auditCallback);
 
-        // Module 3 services
-        AtelierService = new AtelierService(RepoCommandes, RepoIncidents, AuditService);
-        IncidentService = new IncidentService(RepoIncidents, AuditService);
-        RessourcesService = new RessourcesService(RepoMachines, RepoConsommables, RepoMouvementsConsommables, AuditService);
-
         // Module 4
         RepoPaiements = new PaiementRepositoryMySql(factory);
         RepoMouvementsCaisse = new MouvementCaisseRepositoryMySql(factory);
@@ -121,6 +116,11 @@ public sealed class FreshCareAppServices : IDisposable
         CaisseService = new CaisseService(RepoCommandes, RepoPaiements, RepoMouvementsCaisse, AuditService, SignatureHmac);
         DashboardService = new DashboardService(RepoClients, RepoCommandes, RepoPaiements, RepoIncidents, RepoConsommables, RepoMachines, RepoTarifs);
         VerificationQrService = new VerificationQrService(SignatureHmac, RepoCommandes, RepoPaiements, RepoClients, AuditService);
+
+        // Module 3 services (branchés avec RepoClients + NotificateurEmail pour e-mail auto Prête & fidélité RG-04)
+        AtelierService = new AtelierService(RepoCommandes, RepoIncidents, AuditService, RepoClients, NotificateurEmail);
+        IncidentService = new IncidentService(RepoIncidents, AuditService);
+        RessourcesService = new RessourcesService(RepoMachines, RepoConsommables, RepoMouvementsConsommables, AuditService);
 
         // Module 5
         var auditSink = new AuditMySqlSink(persistenceFactory);

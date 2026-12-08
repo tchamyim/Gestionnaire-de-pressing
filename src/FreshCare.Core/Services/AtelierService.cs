@@ -1,5 +1,6 @@
 using FreshCare.Core.Exceptions;
 using FreshCare.Core.Modele;
+using FreshCare.Core.Modele.Clients;
 using FreshCare.Core.Modele.Interfaces;
 
 namespace FreshCare.Core.Services;
@@ -8,7 +9,9 @@ namespace FreshCare.Core.Services;
 public sealed class AtelierService(
     IRepository<Commande> commandes,
     IRepository<Incident> incidents,
-    AuditService audit)
+    AuditService audit,
+    IRepository<Client>? clients = null,
+    INotificateurEmail? notificateurEmail = null)
 {
     public async Task<List<Commande>> ListerCommandesAsync()
         => (await commandes.ListerToutAsync()).OrderBy(c => c.DateRetraitPrevue).ToList();
@@ -42,6 +45,21 @@ public sealed class AtelierService(
         commande.ChangerStatut(StatutCommande.Prete, numeroCintre);
         await commandes.MettreAJourAsync(commande);
         await audit.EnregistrerAsync(IdAudit(employe), "QUALITE_VALIDEE", $"Commande {commande.Numero} validée, cintre {commande.EmplacementCintre}.");
+
+        // BF-08.2 / BF-10.4 : notification e-mail automatique (non bloquante si SMTP non configuré)
+        if (notificateurEmail is not null && clients is not null)
+        {
+            try
+            {
+                var client = await clients.ObtenirParIdAsync(commande.ClientId);
+                if (client is not null && !string.IsNullOrWhiteSpace(client.Email))
+                    await notificateurEmail.EnvoyerNotificationPreteAsync(client, commande);
+            }
+            catch
+            {
+                // Ne bloque jamais la validation qualité si le réseau/SMTP est indisponible
+            }
+        }
     }
 
     public async Task RenvoyerEnRepriseAsync(int commandeId, StatutCommande etapeReprise, string motif, Employe employe)
@@ -75,8 +93,22 @@ public sealed class AtelierService(
     public async Task LivrerComptoirAsync(int commandeId, Employe employe)
     {
         var commande = await ObtenirCommandeAsync(commandeId);
+        Client? client = clients is not null ? await clients.ObtenirParIdAsync(commande.ClientId) : null;
+
+        // RG-04 / RG-05 : vérifier solde ou plafond crédit Pro avant remise
+        if (client is not null && commande.ResteAPayer > 0m && !client.PeutRetirerACredit(commande.ResteAPayer))
+            throw new RetraitImpossibleException(commande.Numero, commande.ResteAPayer);
+
         commande.ChangerStatut(StatutCommande.Livree);
         await commandes.MettreAJourAsync(commande);
+
+        // RG-04 : +10 points de fidélité automatiques pour les clients particuliers
+        if (client is ClientParticulier particulier && clients is not null)
+        {
+            particulier.AjouterPoints(10);
+            await clients.MettreAJourAsync(particulier);
+        }
+
         await audit.EnregistrerAsync(IdAudit(employe), "LIVRAISON_COMPTOIR", $"Commande {commande.Numero} remise au comptoir.");
     }
 

@@ -29,6 +29,8 @@ public sealed class NewOrderViewModel : ObservableObject
     private readonly ClientService _clientService;
     private readonly TarifService _tarifService;
     private readonly PressingService _pressingService;
+    private readonly int _employeActifId;
+    private readonly CaisseService? _caisseService;
 
     private Client? _clientSelectionne;
     private TarifReference? _tarifSelectionne;
@@ -63,11 +65,15 @@ public sealed class NewOrderViewModel : ObservableObject
     public NewOrderViewModel(
         ClientService clientService,
         TarifService tarifService,
-        PressingService pressingService)
+        PressingService pressingService,
+        int? employeActifId = null,
+        CaisseService? caisseService = null)
     {
         _clientService = clientService;
         _tarifService = tarifService;
         _pressingService = pressingService;
+        _employeActifId = employeActifId ?? DemoAppContext.Instance.EmployeActifId;
+        _caisseService = caisseService;
 
         AjouterArticleCommand = new RelayCommand(_ => AjouterArticleAuPanier());
         RetirerArticleCommand = new RelayCommand(p => RetirerArticleDuPanier(p as PanierArticleRow));
@@ -418,8 +424,13 @@ public sealed class NewOrderViewModel : ObservableObject
                 EstExpress,
                 ModeRestitution,
                 EstModeLivraison ? frais : 0m,
-                DemoAppContext.Instance.EmployeActifId,
+                _employeActifId,
                 acompte);
+
+            if (acompte > 0m && _caisseService is not null)
+            {
+                await _caisseService.EnregistrerPaiementAsync(commande.Id, acompte, ModePaiement.Especes, _employeActifId);
+            }
 
             DernierResumeTicket = commande.GenererResumeTexte();
             DefinirMessage($"Dépôt {commande.Numero} enregistré ! Total : {commande.MontantTotal:N0} FCFA.", false);

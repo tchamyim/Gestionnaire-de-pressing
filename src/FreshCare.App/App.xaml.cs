@@ -15,15 +15,22 @@ public partial class App : Application
 
         try
         {
-            var factory = MySqlConnectionFactory.ChargerDepuisFichier();
-            if (!await factory.TesterConnexionAsync())
+            var parametres = AppSettingsManager.Charger();
+            var chaineConnexion = parametres.ConstruireChaineConnexion();
+            var (ok, messageDiag) = await AppSettingsManager.TesterConnexionDetailleeAsync(chaineConnexion);
+
+            if (!ok)
             {
-                MessageBox.Show("Impossible de se connecter à MySQL (XAMPP).\nVérifiez que MySQL est démarré dans XAMPP Control Panel.",
-                    "Connexion MySQL", MessageBoxButton.OK, MessageBoxImage.Error);
-                Shutdown();
-                return;
+                var configDialog = new DatabaseConfigDialog(messageDiag);
+                if (configDialog.ShowDialog() != true || string.IsNullOrWhiteSpace(configDialog.ChaineConnexionValidee))
+                {
+                    Shutdown();
+                    return;
+                }
+                chaineConnexion = configDialog.ChaineConnexionValidee;
             }
 
+            var factory = new MySqlConnectionFactory(chaineConnexion);
             _services = new FreshCareAppServices(factory);
 
             // 1. Créer un compte Admin par défaut si la table employes est vide
@@ -58,7 +65,7 @@ public partial class App : Application
                 return;
             }
 
-            // 4. Ouvrir la fenêtre principale unifiée (5 modules branchés) filtrée selon le rôle
+            // 4. Ouvrir la fenêtre principale unifiée (5 modules + Paramètres) filtrée selon le rôle
             var main = new MainWindow();
             main.InitialiserSession(loginWin.EmployeConnecte, etatLicence.Message, _services);
             MainWindow = main;
@@ -67,7 +74,7 @@ public partial class App : Application
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Erreur au démarrage : {ex.Message}", "Fresh & Care", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show($"Erreur au démarrage de Fresh & Care :\n{ex.Message}", "Fresh & Care", MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown();
         }
     }

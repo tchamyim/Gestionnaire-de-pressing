@@ -14,15 +14,27 @@ public partial class NewOrderView : UserControl
 {
     public NewOrderViewModel ViewModel { get; }
 
-    public NewOrderView()
+    public NewOrderView() : this(new NewOrderViewModel(
+        DemoAppContext.Instance.ClientService,
+        DemoAppContext.Instance.TarifService,
+        DemoAppContext.Instance.PressingService))
+    {
+    }
+
+    public NewOrderView(NewOrderViewModel viewModel)
     {
         InitializeComponent();
-        ViewModel = new NewOrderViewModel(
-            DemoAppContext.Instance.ClientService,
-            DemoAppContext.Instance.TarifService,
-            DemoAppContext.Instance.PressingService);
+        ViewModel = viewModel;
         DataContext = ViewModel;
-        Loaded += async (_, _) => await ViewModel.InitialiserAsync();
+        Loaded += async (_, _) =>
+        {
+            try { await ViewModel.InitialiserAsync(); }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Erreur lors du chargement du formulaire de dépôt : {ex.Message}",
+                    "Fresh & Care", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        };
     }
 
     private void BtnJoindrePhoto_Click(object sender, RoutedEventArgs e)

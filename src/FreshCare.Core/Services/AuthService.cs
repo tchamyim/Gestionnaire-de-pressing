@@ -32,20 +32,67 @@ public sealed class AuthService(
         return BCrypt.Net.BCrypt.Verify(motDePasseClair, hash);
     }
 
+    public static string PrefixeMatricule(RoleEmploye role) => role switch
+    {
+        RoleEmploye.Admin => "ADM",
+        RoleEmploye.Reception => "REC",
+        RoleEmploye.Atelier => "ATE",
+        RoleEmploye.Livreur => "LIV",
+        _ => "EMP"
+    };
+
     /// <summary>
-    /// Crée un employé avec mot de passe haché BCrypt et trace dans l'audit.
+    /// Génère automatiquement le prochain matricule séquentiel selon le rôle (ex. REC-001, REC-002, ATE-001, LIV-001).
+    /// </summary>
+    public async Task<string> GenererProchainMatriculeAsync(RoleEmploye role)
+    {
+        var prefixe = $"{PrefixeMatricule(role)}-";
+        var existants = await depotEmployes.ListerToutAsync();
+        var max = 0;
+        foreach (var emp in existants)
+        {
+            if (emp.Matricule.StartsWith(prefixe, StringComparison.OrdinalIgnoreCase)
+                && int.TryParse(emp.Matricule[prefixe.Length..], out var numero)
+                && numero > max)
+            {
+                max = numero;
+            }
+        }
+        return $"{prefixe}{max + 1:D3}";
+    }
+
+    /// <summary>
+    /// Crée un employé avec matricule auto par rôle, mot de passe haché BCrypt et trace dans l'audit.
     /// </summary>
     public async Task<Employe> CreerEmployeAsync(
-        string matricule, string nom, string prenom, string telephone,
+        string? matricule, string nom, string prenom, string telephone,
         string? email, string login, string motDePasseClair, RoleEmploye role)
     {
+        if (string.IsNullOrWhiteSpace(nom))
+            throw new AuthentificationException("Champ manquant : veuillez saisir le nom de l'employé.");
+        if (string.IsNullOrWhiteSpace(prenom))
+            throw new AuthentificationException("Champ manquant : veuillez saisir le prénom de l'employé.");
+        if (string.IsNullOrWhiteSpace(telephone))
+            throw new AuthentificationException("Champ manquant : veuillez saisir le numéro de téléphone de l'employé.");
+        if (string.IsNullOrWhiteSpace(login))
+            throw new AuthentificationException("Champ manquant : veuillez saisir un identifiant (login) de connexion.");
+        if (string.IsNullOrWhiteSpace(motDePasseClair) || motDePasseClair.Length < 6)
+            throw new AuthentificationException("Mot de passe trop court : saisissez au moins 6 caractères.");
+
         var existants = await depotEmployes.ListerToutAsync();
         if (existants.Any(e => e.Login.Equals(login.Trim(), StringComparison.OrdinalIgnoreCase)))
-            throw new AuthentificationException($"L'identifiant '{login}' est déjà utilisé.");
+            throw new AuthentificationException($"L'identifiant '{login.Trim()}' est déjà utilisé par un autre employé. Choisissez un autre login.");
+
+        var matriculeFinal = string.IsNullOrWhiteSpace(matricule)
+            ? await GenererProchainMatriculeAsync(role)
+            : matricule.Trim().ToUpperInvariant();
+
+        if (existants.Any(e => e.Matricule.Equals(matriculeFinal, StringComparison.OrdinalIgnoreCase)))
+            matriculeFinal = await GenererProchainMatriculeAsync(role);
 
         var emp = new Employe
         {
-            Matricule = matricule,
+            Matricule = matriculeFinal,
             Nom = nom,
             Prenom = prenom,
             Telephone = telephone,
@@ -58,9 +105,27 @@ public sealed class AuthService(
 
         await depotEmployes.AjouterAsync(emp);
         await auditService.EnregistrerAsync(EmployeConnecte?.Id, "MODIF_EMPLOYE",
-            $"Création employé {emp.ObtenirNomComplet()} (Rôle : {emp.Role}).");
+            $"Création employé {emp.Matricule} — {emp.ObtenirNomComplet()} (Rôle : {emp.Role}).");
 
         return emp;
+    }
+
+    /// <summary>
+    /// Réinitialise le mot de passe d'un employé (BF-04.2) et déverrouille son compte.
+    /// </summary>
+    public async Task ReinitialiserMotDePasseAsync(int employeId, string nouveauMotDePasse)
+    {
+        if (string.IsNullOrWhiteSpace(nouveauMotDePasse) || nouveauMotDePasse.Length < 6)
+            throw new AuthentificationException("Le nouveau mot de passe doit contenir au moins 6 caractères.");
+
+        var emp = await depotEmployes.ObtenirParIdAsync(employeId)
+            ?? throw new AuthentificationException($"Employé #{employeId} introuvable.");
+
+        emp.DefinirMotDePasseHash(HacherMotDePasse(nouveauMotDePasse));
+        emp.ReinitialiserTentatives();
+        await depotEmployes.MettreAJourAsync(emp);
+        await auditService.EnregistrerAsync(EmployeConnecte?.Id, "MODIF_EMPLOYE",
+            $"Réinitialisation du mot de passe de {emp.Matricule} ({emp.ObtenirNomComplet()}).");
     }
 
     /// <summary>

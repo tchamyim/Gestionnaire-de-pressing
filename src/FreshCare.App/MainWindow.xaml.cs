@@ -64,6 +64,7 @@ public partial class MainWindow : Window
         NavQrVerify.Visibility = (estAdmin || estReception || estLivreur) ? Visibility.Visible : Visibility.Collapsed;
         NavEmployes.Visibility = estAdmin ? Visibility.Visible : Visibility.Collapsed;
         NavAudit.Visibility = estAdmin ? Visibility.Visible : Visibility.Collapsed;
+        NavParametres.Visibility = Visibility.Visible;
         BtnNouveauDepot.Visibility = (estAdmin || estReception) ? Visibility.Visible : Visibility.Collapsed;
     }
 
@@ -94,12 +95,8 @@ public partial class MainWindow : Window
                     break;
                 }
                 case "Clients":
-                {
-                    var vm = new ClientsViewModel(_services.ClientService);
-                    ZoneContenuPrincipal.Content = new ClientsView { DataContext = vm };
-                    _ = vm.ChargerClientsAsync();
+                    ZoneContenuPrincipal.Content = new ClientsView(_services.ClientService);
                     break;
-                }
                 case "Atelier":
                     ZoneContenuPrincipal.Content = new OrdersAtelierView(_services.AtelierService, _employeConnecte);
                     break;
@@ -127,15 +124,8 @@ public partial class MainWindow : Window
                     ZoneContenuPrincipal.Content = new InventoryMachinesView(_services.RessourcesService, _employeConnecte);
                     break;
                 case "Tarifs":
-                {
-                    var vm = new TariffsViewModel(_services.TarifService)
-                    {
-                        EstAdmin = _employeConnecte.Role == RoleEmploye.Admin
-                    };
-                    ZoneContenuPrincipal.Content = new TariffsView { DataContext = vm };
-                    _ = vm.ChargerTarifsAsync();
+                    ZoneContenuPrincipal.Content = new TariffsView(_services.TarifService, _employeConnecte.Role == RoleEmploye.Admin);
                     break;
-                }
                 case "Finances":
                 {
                     var vm = new FinanceZViewModel(_services.CaisseService, _services.ServicePdfQr);
@@ -154,6 +144,9 @@ public partial class MainWindow : Window
                     break;
                 case "Audit":
                     ZoneContenuPrincipal.Content = new AuditView(_services.AuditService);
+                    break;
+                case "Parametres":
+                    ZoneContenuPrincipal.Content = new SettingsView();
                     break;
                 default:
                     ZoneContenuPrincipal.Content = _vueAccueilParDefaut;
@@ -193,9 +186,10 @@ public partial class MainWindow : Window
         var vm = new NewOrderViewModel(
             _services.ClientService,
             _services.TarifService,
-            _services.PressingService);
-        ZoneContenuPrincipal.Content = new NewOrderView { DataContext = vm };
-        _ = vm.InitialiserAsync();
+            _services.PressingService,
+            _employeConnecte.Id,
+            _services.CaisseService);
+        ZoneContenuPrincipal.Content = new NewOrderView(vm);
     }
 
     private void BtnNaya_Click(object sender, RoutedEventArgs e)

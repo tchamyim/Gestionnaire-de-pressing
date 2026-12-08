@@ -14,6 +14,10 @@ public partial class IncidentsView : UserControl
         InitializeComponent();
         _viewModel = new IncidentsViewModel(service, employe);
         DataContext = _viewModel;
-        Loaded += async (_, _) => await _viewModel.ChargerAsync();
+        Loaded += async (_, _) =>
+        {
+            try { await _viewModel.ChargerAsync(); }
+            catch (Exception ex) { _viewModel.Message = $"Erreur de chargement Incidents : {ex.Message}"; }
+        };
     }
 }

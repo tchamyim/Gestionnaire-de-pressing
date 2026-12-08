@@ -46,7 +46,7 @@ public sealed class MachineRepositoryMySql(MySqlConnectionFactory factory) : IRe
     {
         cmd.Parameters.AddWithValue("@ref", m.Reference); cmd.Parameters.AddWithValue("@nom", m.Nom);
         cmd.Parameters.AddWithValue("@type", m.Type.ToString().ToUpperInvariant()); cmd.Parameters.AddWithValue("@capacite", m.CapaciteKg);
-        cmd.Parameters.AddWithValue("@etat", m.Etat switch { EtatMachine.EnMarche => "EN_MARCHE", EtatMachine.EnMaintenance => "MAINTENANCE", EtatMachine.EnPanne => "PANNE", _ => "DISPONIBLE" });
+        cmd.Parameters.AddWithValue("@etat", m.Etat switch { EtatMachine.EnMarche => "EN_MARCHE", EtatMachine.EnMaintenance => "EN_MAINTENANCE", EtatMachine.EnPanne => "EN_PANNE", _ => "DISPONIBLE" });
         cmd.Parameters.AddWithValue("@maintenance", (object?)m.DateDerniereMaintenance ?? DBNull.Value);
     }
     private static Machine Mapper(MySqlDataReader r)
@@ -55,7 +55,7 @@ public sealed class MachineRepositoryMySql(MySqlConnectionFactory factory) : IRe
             r.GetDecimal("capacite_kg"), etat: EtatMachine.Disponible,
             dateDerniereMaintenance: r.IsDBNull(r.GetOrdinal("date_derniere_maintenance")) ? null : r.GetDateTime("date_derniere_maintenance")) { Id = r.GetInt32("id") };
         var etatSql = r.GetString("etat");
-        var etat = etatSql switch { "EN_MARCHE" => EtatMachine.EnMarche, "MAINTENANCE" => EtatMachine.EnMaintenance, "PANNE" => EtatMachine.EnPanne, _ => EtatMachine.Disponible };
+        var etat = etatSql switch { "EN_MARCHE" => EtatMachine.EnMarche, "EN_MAINTENANCE" or "MAINTENANCE" => EtatMachine.EnMaintenance, "EN_PANNE" or "PANNE" => EtatMachine.EnPanne, _ => EtatMachine.Disponible };
         m.RestaurerEtat(etat, m.DateDerniereMaintenance);
         return m;
     }

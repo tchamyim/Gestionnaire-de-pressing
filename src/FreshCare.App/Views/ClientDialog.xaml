@@ -2,9 +2,10 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Fiche Client — Fresh &amp; Care"
-        Width="600" Height="640"
+        Width="620" Height="600"
+        MinWidth="520" MinHeight="460"
         WindowStartupLocation="CenterOwner"
-        ResizeMode="NoResize"
+        ResizeMode="CanResize"
         Background="{StaticResource BgMainBrush}">
     <Grid Margin="22">
         <Grid.RowDefinitions>
