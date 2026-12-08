@@ -1,23 +1,20 @@
-﻿using System.Text;
 using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Navigation;
-using System.Windows.Shapes;
+using FreshCare.App.ViewModels;
 
 namespace FreshCare.App;
 
-/// <summary>
-/// Interaction logic for MainWindow.xaml
-/// </summary>
 public partial class MainWindow : Window
 {
-    public MainWindow()
+    public MainWindow() => InitializeComponent();
+
+    /// <summary>Raccorde les vues aux adaptateurs MySQL, métiers et IA configurés par l'application.</summary>
+    public void ConfigurerModules(
+        DeliveriesViewModel livraisons,
+        PhotoSearchViewModel recherchePhoto,
+        NayaViewModel naya)
     {
-        InitializeComponent();
+        VueLivraisons.DataContext = livraisons ?? throw new ArgumentNullException(nameof(livraisons));
+        VueRecherchePhoto.DataContext = recherchePhoto ?? throw new ArgumentNullException(nameof(recherchePhoto));
+        PanneauNaya.DataContext = naya ?? throw new ArgumentNullException(nameof(naya));
     }
 }

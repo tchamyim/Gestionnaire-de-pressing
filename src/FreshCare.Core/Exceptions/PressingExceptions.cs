@@ -48,6 +48,15 @@ public sealed class CommandeIntrouvableException(string numeroCommande)
     public string NumeroCommande { get; } = numeroCommande;
 }
 
+public sealed class LivraisonIntrouvableException(int livraisonId)
+    : FreshCareException($"Aucune mission de livraison trouvée avec l'identifiant #{livraisonId}.")
+{
+    public int LivraisonId { get; } = livraisonId;
+}
+
+public sealed class MissionLivraisonInvalideException(string message)
+    : FreshCareException(message);
+
 public sealed class CommandeInvalideException(string message)
     : FreshCareException(message);
 

@@ -1,0 +1,82 @@
+<UserControl x:Class="FreshCare.App.Views.DeliveriesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:FreshCare.App.Controls">
+    <Grid Background="#F4F7FA" Margin="22">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <StackPanel Margin="0,0,0,18">
+            <TextBlock Text="Collectes et livraisons" FontSize="24" FontWeight="SemiBold" Foreground="#09283C" />
+            <TextBlock Text="Planifiez les missions et suivez la tournée du jour." Margin="0,4,0,0" Foreground="#536777" />
+        </StackPanel>
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="340" />
+                <ColumnDefinition Width="18" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Border Background="White" BorderBrush="#E5EBF0" BorderThickness="1" CornerRadius="10" Padding="16">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <TextBlock Text="Nouvelle mission" FontSize="17" FontWeight="SemiBold" Foreground="#09283C" Margin="0,0,0,12" />
+                        <TextBlock Text="Type" Foreground="#536777" />
+                        <ComboBox ItemsSource="{Binding TypesMission}" SelectedItem="{Binding TypeMission}" Margin="0,4,0,10" />
+                        <TextBlock Text="Client (ID)" Foreground="#536777" />
+                        <TextBox Text="{Binding ClientId, UpdateSourceTrigger=PropertyChanged}" Margin="0,4,0,10" />
+                        <TextBlock Text="Commande (ID, livraison uniquement)" Foreground="#536777" />
+                        <TextBox Text="{Binding CommandeId, UpdateSourceTrigger=PropertyChanged}" Margin="0,4,0,10" />
+                        <TextBlock Text="Livreur" Foreground="#536777" />
+                        <ComboBox ItemsSource="{Binding LivreursActifs}" SelectedItem="{Binding LivreurSelectionne}" DisplayMemberPath="NomComplet" IsEnabled="{Binding PeutChoisirLivreur}" Margin="0,4,0,10" />
+                        <TextBlock Text="Date prévue" Foreground="#536777" />
+                        <DatePicker SelectedDate="{Binding DatePrevue}" Margin="0,4,0,10" />
+                        <TextBlock Text="Créneau (HH:mm-HH:mm)" Foreground="#536777" />
+                        <TextBox Text="{Binding Creneau}" Margin="0,4,0,10" />
+                        <TextBlock Text="Rue" Foreground="#536777" />
+                        <TextBox Text="{Binding AdresseRue}" Margin="0,4,0,10" />
+                        <TextBlock Text="Quartier" Foreground="#536777" />
+                        <TextBox Text="{Binding Quartier}" Margin="0,4,0,10" />
+                        <TextBlock Text="Ville" Foreground="#536777" />
+                        <TextBox Text="{Binding Ville}" Margin="0,4,0,10" />
+                        <TextBlock Text="Repère" Foreground="#536777" />
+                        <TextBox Text="{Binding Repere}" Margin="0,4,0,14" />
+                        <Button Content="Planifier la mission" Command="{Binding PlanifierCommand}" Background="#09283C" Foreground="White" Padding="12,8" />
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+            <Grid Grid.Column="2">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <DockPanel Margin="0,0,0,10">
+                    <DatePicker SelectedDate="{Binding DatePrevue}" Width="150" DockPanel.Dock="Left" />
+                    <Button Content="Actualiser" Command="{Binding ActualiserCommand}" Margin="8,0,0,0" Padding="12,5" Background="#EAF4FB" Foreground="#09283C" />
+                </DockPanel>
+                <DataGrid Grid.Row="1" ItemsSource="{Binding Missions}" SelectedItem="{Binding MissionSelectionnee}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column" Background="White" BorderBrush="#E5EBF0">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Créneau" Binding="{Binding CreneauHoraire}" Width="110" />
+                        <DataGridTextColumn Header="Type" Binding="{Binding TypeMission}" Width="100" />
+                        <DataGridTextColumn Header="Client" Binding="{Binding ClientId}" Width="70" />
+                        <DataGridTextColumn Header="Commande" Binding="{Binding CommandeId}" Width="90" />
+                        <DataGridTextColumn Header="Quartier" Binding="{Binding AdresseLivraison.Quartier}" Width="*" />
+                        <DataGridTextColumn Header="Statut" Binding="{Binding Statut}" Width="150" />
+                        <DataGridTextColumn Header="Livreur" Binding="{Binding LivreurId}" Width="80" />
+                    </DataGrid.Columns>
+                </DataGrid>
+                <StackPanel Grid.Row="2" Margin="0,10,0,0">
+                    <TextBlock Text="{Binding ResteAPayerSelectionne, StringFormat=Reste à encaisser : {0:N0} FCFA}" Margin="0,0,0,8" Foreground="#09283C" FontWeight="SemiBold" />
+                    <TextBox Text="{Binding PreuveOuCommentaire, UpdateSourceTrigger=PropertyChanged}" ToolTip="Preuve de livraison ou motif d'absence" Margin="0,0,0,8" />
+                    <WrapPanel>
+                        <Button Content="En route" Command="{Binding DemarrerCommand}" Margin="0,0,8,0" Padding="12,6" Background="#EAF4FB" Foreground="#09283C" />
+                        <Button Content="Livrée" Command="{Binding ConfirmerCommand}" Margin="0,0,8,0" Padding="12,6" Background="#2B8B6D" Foreground="White" />
+                        <Button Content="Client absent" Command="{Binding ClientAbsentCommand}" Padding="12,6" Background="#B74D4D" Foreground="White" />
+                    </WrapPanel>
+                    <TextBlock Text="{Binding Message}" Margin="0,8,0,0" Foreground="#536777" TextWrapping="Wrap" />
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </Grid>
+</UserControl>
