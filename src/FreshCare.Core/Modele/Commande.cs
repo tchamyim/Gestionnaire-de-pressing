@@ -6,13 +6,15 @@ namespace FreshCare.Core.Modele;
 
 /// <summary>
 /// Représente un dépôt (commande de pressing) chez Fresh &amp; Care.
-/// Classe partielle : la machine à états atelier sera complétée dans Commande.Workflow.cs.
+/// Classe partielle unifiée : calculs &amp; facturation (Nadia) + cycle atelier (Commande.Workflow.cs, Dylan).
 /// </summary>
 public partial class Commande : IFacturable, IImprimable
 {
     public const decimal TauxMajorationExpress = 0.30m;
     public const int DelaiNormalHeures = 48;
     public const int DelaiExpressHeures = 24;
+
+    private decimal? _montantTotalPersiste;
 
     public int Id { get; set; }
 
@@ -34,6 +36,14 @@ public partial class Commande : IFacturable, IImprimable
     public DateTime DateDepot { get; set; } = DateTime.Now;
     public DateTime DateRetraitPrevue { get; set; } = DateTime.Now.AddHours(DelaiNormalHeures);
     public DateTime? DateRetraitEffectif { get; set; }
+
+    /// <summary>Alias de compatibilité avec Commande.Workflow.cs et CommandeRepositoryMySql.</summary>
+    public DateTime? DateRetraitEffective
+    {
+        get => DateRetraitEffectif;
+        set => DateRetraitEffectif = value;
+    }
+
     public bool EstExpress { get; set; }
     public ModeRestitution ModeRestitution { get; set; } = ModeRestitution.Comptoir;
 
@@ -82,29 +92,27 @@ public partial class Commande : IFacturable, IImprimable
         }
     }
 
-    /// <summary>
-    /// Somme polymorphe des montants de tous les articles de la commande.
-    /// </summary>
+    /// <summary>Somme polymorphe des montants de tous les articles de la commande.</summary>
     public decimal SousTotal => Articles.Sum(a => a.CalculerMontant());
 
-    /// <summary>
-    /// Majoration Express (+30 % sur le sous-total, RG-06).
-    /// </summary>
+    /// <summary>Majoration Express (+30 % sur le sous-total, RG-06).</summary>
     public decimal MajorationExpress => EstExpress
         ? decimal.Round(SousTotal * TauxMajorationExpress, 2, MidpointRounding.AwayFromZero)
         : 0m;
 
-    /// <summary>
-    /// Montant de la remise client appliquée sur (SousTotal + MajorationExpress).
-    /// </summary>
+    /// <summary>Montant de la remise client appliquée sur (SousTotal + MajorationExpress).</summary>
     public decimal MontantRemise => decimal.Round(
         (SousTotal + MajorationExpress) * TauxRemiseApplique,
         2,
         MidpointRounding.AwayFromZero);
 
-    public decimal MontantTotal => Math.Max(
-        0m,
-        SousTotal + MajorationExpress - MontantRemise + FraisLivraison);
+    public decimal MontantTotal
+    {
+        get => Articles.Count > 0
+            ? Math.Max(0m, SousTotal + MajorationExpress - MontantRemise + FraisLivraison)
+            : (_montantTotalPersiste ?? 0m);
+        set => _montantTotalPersiste = Math.Max(0m, value);
+    }
 
     public decimal ResteAPayer => Math.Max(0m, MontantTotal - MontantPaye);
 
@@ -112,15 +120,20 @@ public partial class Commande : IFacturable, IImprimable
         ? StatutPaiement.NonPayee
         : (ResteAPayer <= 0m ? StatutPaiement.Soldee : StatutPaiement.PartiellementPayee);
 
-    /// <summary>
-    /// Indique si la commande a dépassé la date de retrait prévue sans être livrée ni annulée (RG-13).
-    /// </summary>
+    /// <summary>Indique si la commande a dépassé la date de retrait prévue sans être livrée ni annulée (RG-13).</summary>
     public bool EstEnRetard => DateTime.Now > DateRetraitPrevue
-        && Statut != StatutCommande.Livree
-        && Statut != StatutCommande.Annulee;
+        && Statut is not (StatutCommande.Livree or StatutCommande.Annulee);
 
     public static DateTime CalculerDateRetraitPrevue(DateTime dateDepot, bool estExpress)
         => dateDepot.AddHours(estExpress ? DelaiExpressHeures : DelaiNormalHeures);
+
+    /// <summary>Hydrate les champs maintenus par la base de données MySQL.</summary>
+    public void RestaurerDonneesPersistantes(StatutCommande statut, string? emplacementCintre, decimal montantPaye)
+    {
+        Statut = statut;
+        EmplacementCintre = emplacementCintre;
+        MontantPaye = Math.Max(0m, montantPaye);
+    }
 
     public decimal CalculerMontant() => MontantTotal;
 

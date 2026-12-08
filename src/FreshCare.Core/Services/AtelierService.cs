@@ -1,0 +1,103 @@
+using FreshCare.Core.Exceptions;
+using FreshCare.Core.Modele;
+using FreshCare.Core.Modele.Interfaces;
+
+namespace FreshCare.Core.Services;
+
+/// <summary>Cas d'usage de production, du dépôt jusqu'à la remise au client.</summary>
+public sealed class AtelierService(
+    IRepository<Commande> commandes,
+    IRepository<Incident> incidents,
+    AuditService audit)
+{
+    public async Task<List<Commande>> ListerCommandesAsync()
+        => (await commandes.ListerToutAsync()).OrderBy(c => c.DateRetraitPrevue).ToList();
+
+    public async Task AvancerEtapeAsync(int commandeId, Employe employe)
+    {
+        var commande = await ObtenirCommandeAsync(commandeId);
+        var suivante = commande.Statut switch
+        {
+            StatutCommande.Deposee => StatutCommande.EnLavage,
+            StatutCommande.EnLavage => StatutCommande.EnSechage,
+            StatutCommande.EnBlanchiment => StatutCommande.EnSechage,
+            StatutCommande.EnSechage => StatutCommande.EnRepassage,
+            StatutCommande.EnRepassage => StatutCommande.ControleQualite,
+            StatutCommande.Prete when commande.ModeRestitution == ModeRestitution.Livraison => StatutCommande.EnLivraison,
+            StatutCommande.EnLivraison => StatutCommande.Livree,
+            _ => throw new TransitionEtatInvalideException(commande.Statut, commande.Statut)
+        };
+        await ChangerEtapeAsync(commande, suivante, employe);
+    }
+
+    public async Task AvancerEtapeAsync(int commandeId, StatutCommande etapeCible, Employe employe)
+    {
+        var commande = await ObtenirCommandeAsync(commandeId);
+        await ChangerEtapeAsync(commande, etapeCible, employe);
+    }
+
+    public async Task ValiderControleQualiteAsync(int commandeId, string numeroCintre, Employe employe)
+    {
+        var commande = await ObtenirCommandeAsync(commandeId);
+        commande.ChangerStatut(StatutCommande.Prete, numeroCintre);
+        await commandes.MettreAJourAsync(commande);
+        await audit.EnregistrerAsync(IdAudit(employe), "QUALITE_VALIDEE", $"Commande {commande.Numero} validée, cintre {commande.EmplacementCintre}.");
+    }
+
+    public async Task RenvoyerEnRepriseAsync(int commandeId, StatutCommande etapeReprise, string motif, Employe employe)
+    {
+        if (string.IsNullOrWhiteSpace(motif)) throw new ArgumentException("Le motif de reprise est obligatoire.", nameof(motif));
+        if (employe.Id <= 0) throw new ArgumentException("L'employé doit être enregistré.", nameof(employe));
+
+        var commande = await ObtenirCommandeAsync(commandeId);
+        if (commande.Statut != StatutCommande.ControleQualite || etapeReprise is not (StatutCommande.EnLavage or StatutCommande.EnRepassage))
+            throw new TransitionEtatInvalideException(commande.Statut, etapeReprise);
+
+        var incident = new Incident(commande.Id, null, employe.Id, CategorieIncident.RepriseQualite,
+            $"{motif.Trim()} (Reprise vers {etapeReprise}).");
+        var incidentId = await incidents.AjouterAsync(incident);
+        if (incident.Id == 0) incident.Id = incidentId;
+        try
+        {
+            commande.RenvoyerEnReprise(etapeReprise);
+            await commandes.MettreAJourAsync(commande);
+        }
+        catch
+        {
+            if (incident.Id > 0)
+                await incidents.SupprimerAsync(incident.Id);
+            throw;
+        }
+        await audit.EnregistrerAsync(IdAudit(employe), "REPRISE_QUALITE",
+            $"Commande {commande.Numero} renvoyée en {etapeReprise}. Incident #{incident.Id} créé. Motif : {motif.Trim()}");
+    }
+
+    public async Task LivrerComptoirAsync(int commandeId, Employe employe)
+    {
+        var commande = await ObtenirCommandeAsync(commandeId);
+        commande.ChangerStatut(StatutCommande.Livree);
+        await commandes.MettreAJourAsync(commande);
+        await audit.EnregistrerAsync(IdAudit(employe), "LIVRAISON_COMPTOIR", $"Commande {commande.Numero} remise au comptoir.");
+    }
+
+    public async Task AnnulerCommandeAsync(int commandeId, Employe employe)
+    {
+        var commande = await ObtenirCommandeAsync(commandeId);
+        commande.ChangerStatut(StatutCommande.Annulee, roleActeur: employe.Role);
+        await commandes.MettreAJourAsync(commande);
+        await audit.EnregistrerAsync(IdAudit(employe), "COMMANDE_ANNULEE", $"Commande {commande.Numero} annulée.");
+    }
+
+    private async Task ChangerEtapeAsync(Commande commande, StatutCommande cible, Employe employe)
+    {
+        commande.ChangerStatut(cible);
+        await commandes.MettreAJourAsync(commande);
+        await audit.EnregistrerAsync(IdAudit(employe), "ETAPE_ATELIER",
+            $"Commande {commande.Numero} passée à {cible}.");
+    }
+
+    private async Task<Commande> ObtenirCommandeAsync(int id)
+        => await commandes.ObtenirParIdAsync(id) ?? throw new CommandeIntrouvableException(id.ToString());
+
+    private static int? IdAudit(Employe employe) => employe.Id > 0 ? employe.Id : null;
+}
