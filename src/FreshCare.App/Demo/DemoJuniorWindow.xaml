@@ -1,0 +1,91 @@
+<!--
+    DÉMO LOCALE (Junior) — ne pas committer sur main.
+    Fenêtre qui imite la MainWindow de Josiane (barre latérale 250 px) pour tester le module 4
+    sans base MySQL : Tableau de bord, encaissement, Rapport Z et vérification des QR codes.
+-->
+<Window x:Class="FreshCare.App.Demo.DemoJuniorWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Fresh &amp; Care — Démo du module 4 (Caisse, PDF/QR, Dashboard)"
+        Width="1400" Height="880" MinWidth="1100" MinHeight="650"
+        WindowStartupLocation="CenterScreen" Background="#F4F7FA" FontFamily="Segoe UI">
+
+    <Window.Resources>
+        <Style x:Key="Navigation" TargetType="RadioButton">
+            <Setter Property="Foreground" Value="#C9D6E2" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Margin" Value="0,0,0,4" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Fond" Background="Transparent" CornerRadius="8" Padding="14,11">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock x:Name="Icone" FontFamily="Segoe MDL2 Assets" FontSize="16" VerticalAlignment="Center"
+                                           Margin="0,0,14,0" Text="{TemplateBinding Tag}" />
+                                <ContentPresenter Grid.Column="1" VerticalAlignment="Center" />
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Fond" Property="Background" Value="#10344B" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Fond" Property="Background" Value="#10344B" />
+                                <Setter TargetName="Icone" Property="Foreground" Value="#D6AA50" />
+                                <Setter Property="Foreground" Value="White" />
+                                <Setter Property="FontWeight" Value="SemiBold" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="250" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- ═════════ Barre latérale (imitation de la MainWindow de Josiane) ═════════ -->
+        <Border Background="#09283C">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Top" Margin="24,26,24,26">
+                    <TextBlock FontSize="21" FontWeight="Bold">
+                        <Run Text="FRESH " Foreground="White" /><Run Text="&amp;" Foreground="#D6AA50" /><Run Text=" CARE" Foreground="White" />
+                    </TextBlock>
+                    <TextBlock Text="Le soin du linge, en toute simplicité." FontSize="11" FontStyle="Italic"
+                               Foreground="#D6AA50" Margin="0,3,0,0" />
+                </StackPanel>
+
+                <Border DockPanel.Dock="Bottom" Background="#10344B" CornerRadius="10" Padding="14,12" Margin="16,0,16,18">
+                    <StackPanel>
+                        <TextBlock Text="MODE DÉMO" FontSize="11" FontWeight="Bold" Foreground="#D6AA50" />
+                        <TextBlock Text="Données en mémoire : aucune base MySQL nécessaire. Rien n'est enregistré à la fermeture."
+                                   FontSize="11" TextWrapping="Wrap" Foreground="#C9D6E2" Margin="0,4,0,6" />
+                        <TextBlock x:Name="TexteConfiguration" FontSize="11" TextWrapping="Wrap" Foreground="White" />
+                    </StackPanel>
+                </Border>
+
+                <StackPanel Margin="14,0">
+                    <TextBlock Text="MODULE 4 — JUNIOR" FontSize="10" FontWeight="Bold" Foreground="#6F8BA3" Margin="14,0,0,10" />
+                    <RadioButton x:Name="NavTableauDeBord" Style="{StaticResource Navigation}" GroupName="Navigation"
+                                 Content="Tableau de bord" Tag="&#xE80F;" IsChecked="True" Checked="Navigation_Checked" />
+                    <RadioButton x:Name="NavRapportZ" Style="{StaticResource Navigation}" GroupName="Navigation"
+                                 Content="Rapports &amp; clôture Z" Tag="&#xE8A5;" Checked="Navigation_Checked" />
+                    <RadioButton x:Name="NavVerificationQr" Style="{StaticResource Navigation}" GroupName="Navigation"
+                                 Content="Vérifier un QR code" Tag="&#xED14;" Checked="Navigation_Checked" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- ═════════ Zone centrale ═════════ -->
+        <ContentControl x:Name="Contenu" Grid.Column="1" />
+    </Grid>
+</Window>
