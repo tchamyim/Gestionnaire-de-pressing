@@ -7,17 +7,20 @@
         xmlns:controls="clr-namespace:FreshCare.App.Controls"
         mc:Ignorable="d"
         Title="Fresh &amp; Care — Gestion du pressing" Height="760" Width="1280"
-        MinHeight="620" MinWidth="980" Background="#F4F7F9">
+        MinHeight="620" MinWidth="980" Background="{DynamicResource BrushCanvas}">
     <Grid Margin="24">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
         <StackPanel Margin="0,0,0,18">
-            <TextBlock Text="Fresh &amp; Care" FontSize="27" FontWeight="Bold" Foreground="#09283C" />
+            <Border Background="{DynamicResource BrushTeal}" Width="42" Height="5" CornerRadius="3" HorizontalAlignment="Left" Margin="0,0,0,9" />
+            <TextBlock Text="Fresh &amp; Care" FontSize="27" FontWeight="Bold" Foreground="{DynamicResource BrushPrimary}" />
             <DockPanel Margin="0,3,0,0">
-                <TextBlock Text="Le soin du linge, en toute simplicité." Foreground="#687985" />
-                <TextBlock x:Name="SessionText" DockPanel.Dock="Right" Foreground="#536777" HorizontalAlignment="Right" />
+                <TextBlock Text="Le soin du linge, en toute simplicité." Foreground="{DynamicResource BrushMuted}" />
+                <Border DockPanel.Dock="Right" Background="{DynamicResource BrushSoft}" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1" CornerRadius="12" Padding="11,5" HorizontalAlignment="Right">
+                    <TextBlock x:Name="SessionText" Foreground="{DynamicResource BrushPrimary}" FontWeight="SemiBold" />
+                </Border>
             </DockPanel>
         </StackPanel>
         <TabControl x:Name="ModuleTabs" Grid.Row="1" Background="Transparent" BorderThickness="0">
@@ -31,7 +34,7 @@
         <Expander Grid.Row="1" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,20,20"
                   IsExpanded="False" ExpandDirection="Up" Background="Transparent">
             <Expander.Header>
-                <Border Background="#09283C" CornerRadius="18" Padding="18,10">
+                    <Border Background="{DynamicResource BrushPrimary}" BorderBrush="{DynamicResource BrushGold}" BorderThickness="1" CornerRadius="18" Padding="18,10">
                     <TextBlock Text="(N) Naya · Besoin d'aide ?" Foreground="White" FontWeight="SemiBold" />
                 </Border>
             </Expander.Header>

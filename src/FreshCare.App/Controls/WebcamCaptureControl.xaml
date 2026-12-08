@@ -2,22 +2,22 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              MinHeight="310">
-    <Border Background="White" BorderBrush="#E5EBF0" BorderThickness="1" CornerRadius="10" Padding="12">
+    <Border Background="{DynamicResource BrushSurface}" BorderBrush="{DynamicResource BrushBorder}" BorderThickness="1" CornerRadius="12" Padding="12">
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="*" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
-            <Border Background="#09283C" CornerRadius="8" MinHeight="190">
+            <Border Background="{DynamicResource BrushPrimary}" BorderBrush="{DynamicResource BrushGold}" BorderThickness="1" CornerRadius="8" MinHeight="190">
                 <Image x:Name="ApercuImage" Stretch="Uniform" Margin="3" />
             </Border>
             <WrapPanel Grid.Row="1" Margin="0,10,0,0" HorizontalAlignment="Center">
-                <Button Content="Démarrer la webcam" Click="DemarrerCamera_Click" Margin="3" Padding="12,7" Background="#09283C" Foreground="White" />
-                <Button Content="Capturer" Click="Capturer_Click" Margin="3" Padding="12,7" Background="#D6AA50" Foreground="#09283C" />
-                <Button Content="Importer une image" Click="Importer_Click" Margin="3" Padding="12,7" Background="#EAF4FB" Foreground="#09283C" />
+                <Button Content="Démarrer la webcam" Click="DemarrerCamera_Click" Margin="3" Padding="12,7" Background="{DynamicResource BrushPrimary}" BorderBrush="{DynamicResource BrushPrimary}" Foreground="White" />
+                <Button Content="Capturer" Click="Capturer_Click" Margin="3" Padding="12,7" Background="{DynamicResource BrushGold}" BorderBrush="{DynamicResource BrushGold}" Foreground="{DynamicResource BrushInk}" />
+                <Button Content="Importer une image" Click="Importer_Click" Margin="3" Padding="12,7" Background="{DynamicResource BrushSoft}" Foreground="{DynamicResource BrushPrimary}" />
             </WrapPanel>
-            <TextBlock x:Name="EtatTexte" Grid.Row="2" Margin="4,7,4,0" Foreground="#536777" TextWrapping="Wrap" />
+            <TextBlock x:Name="EtatTexte" Grid.Row="2" Margin="4,7,4,0" Foreground="{DynamicResource BrushMuted}" TextWrapping="Wrap" />
         </Grid>
     </Border>
 </UserControl>
