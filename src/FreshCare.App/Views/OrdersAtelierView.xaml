@@ -24,15 +24,16 @@
         <DataGrid Grid.Row="2" ItemsSource="{Binding CommandesFiltrees}" SelectedItem="{Binding CommandeSelectionnee}"
                   AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" SelectionMode="Single"
                   HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeaderWidth="0" Background="White"
+                  HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
                   BorderBrush="{StaticResource LineBrush}">
             <DataGrid.Columns>
-                <DataGridTextColumn Header="Ticket" Binding="{Binding Numero}" Width="130" />
+                <DataGridTextColumn Header="Ticket" Binding="{Binding Numero}" Width="135" />
                 <DataGridTextColumn Header="Client" Binding="{Binding NomClient}" Width="*" MinWidth="150" />
                 <DataGridTextColumn Header="Étape" Binding="{Binding Statut}" Width="145" />
-                <DataGridTextColumn Header="Retrait prévu" Binding="{Binding DateRetraitPrevue, StringFormat=dd/MM HH:mm}" Width="120" />
-                <DataGridCheckBoxColumn Header="Express" Binding="{Binding EstExpress}" Width="70" />
-                <DataGridTextColumn Header="Cintre" Binding="{Binding EmplacementCintre}" Width="90" />
-                <DataGridTemplateColumn Header="Action" Width="430">
+                <DataGridTextColumn Header="Retrait prévu" Binding="{Binding DateRetraitPrevue, StringFormat=dd/MM HH:mm}" Width="145" />
+                <DataGridCheckBoxColumn Header="Express" Binding="{Binding EstExpress}" Width="92" />
+                <DataGridTextColumn Header="Cintre" Binding="{Binding EmplacementCintre}" Width="105" />
+                <DataGridTemplateColumn Header="Action" Width="Auto" MinWidth="420">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
                             <WrapPanel>

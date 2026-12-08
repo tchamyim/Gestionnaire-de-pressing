@@ -16,6 +16,31 @@ public sealed class AtelierService(
     public async Task<List<Commande>> ListerCommandesAsync()
         => (await commandes.ListerToutAsync()).OrderBy(c => c.DateRetraitPrevue).ToList();
 
+    /// <summary>
+    /// Suggère automatiquement le prochain emplacement de cintre libre (RACK-A01, RACK-A02...)
+    /// en excluant les cintres actuellement occupés par des commandes Prêtes non encore retirées.
+    /// </summary>
+    public async Task<string> SuggererProchainCintreAsync()
+    {
+        var actives = await commandes.ListerToutAsync();
+        var occupes = new HashSet<string>(
+            actives
+                .Where(c => c.Statut is StatutCommande.Prete or StatutCommande.EnLivraison && !string.IsNullOrWhiteSpace(c.EmplacementCintre))
+                .Select(c => c.EmplacementCintre!.Trim().ToUpperInvariant()),
+            StringComparer.OrdinalIgnoreCase);
+
+        for (char zone = 'A'; zone <= 'Z'; zone++)
+        {
+            for (int num = 1; num <= 50; num++)
+            {
+                var candidat = $"RACK-{zone}{num:D2}";
+                if (!occupes.Contains(candidat))
+                    return candidat;
+            }
+        }
+        return $"RACK-{DateTime.Now:HHmm}";
+    }
+
     public async Task AvancerEtapeAsync(int commandeId, Employe employe)
     {
         var commande = await ObtenirCommandeAsync(commandeId);

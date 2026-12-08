@@ -100,7 +100,7 @@
             </Border>
 
             <!-- CONTENU CENTRAL (Les vues des 5 membres s'afficheront ici) -->
-            <ContentControl Grid.Row="1" x:Name="ZoneContenuPrincipal" Margin="24,18,24,68">
+            <ContentControl Grid.Row="1" x:Name="ZoneContenuPrincipal" Margin="16,14,16,56">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <!-- Vue d'accueil par défaut en attendant DashboardView de Junior -->
                     <StackPanel>
