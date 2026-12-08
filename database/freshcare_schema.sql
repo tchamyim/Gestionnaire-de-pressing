@@ -98,6 +98,8 @@ CREATE TABLE IF NOT EXISTS `commandes` (
     UNIQUE KEY `uk_commandes_numero` (`numero`),
     INDEX `idx_commandes_statut` (`statut`),
     INDEX `idx_commandes_client` (`client_id`),
+    INDEX `idx_commandes_date_retrait` (`date_retrait_prevue`),
+    INDEX `idx_commandes_date_depot` (`date_depot`),
     CONSTRAINT `fk_commandes_client`  FOREIGN KEY (`client_id`)           REFERENCES `clients`(`id`)  ON DELETE RESTRICT,
     CONSTRAINT `fk_commandes_employe` FOREIGN KEY (`employe_createur_id`) REFERENCES `employes`(`id`) ON DELETE RESTRICT
 ) ENGINE=InnoDB;
@@ -136,7 +138,7 @@ CREATE TABLE IF NOT EXISTS `photos_articles` (
     `description_ia`   TEXT         NULL,
     `date_capture`     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (`id`),
-    INDEX `idx_photos_article` (`article_id`),
+    INDEX `idx_photos_article_capture` (`article_id`, `date_capture`),
     CONSTRAINT `fk_photos_article` FOREIGN KEY (`article_id`) REFERENCES `articles_commande`(`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
@@ -193,6 +195,7 @@ CREATE TABLE IF NOT EXISTS `livraisons` (
     `preuve_commentaire`       TEXT         NULL,
     PRIMARY KEY (`id`),
     INDEX `idx_livraisons_livreur` (`livreur_id`, `date_livraison_prevue`),
+    INDEX `idx_livraisons_planning` (`date_livraison_prevue`, `creneau_horaire`),
     CONSTRAINT `fk_livraisons_commande` FOREIGN KEY (`commande_id`) REFERENCES `commandes`(`id`) ON DELETE SET NULL,
     CONSTRAINT `fk_livraisons_client`   FOREIGN KEY (`client_id`)   REFERENCES `clients`(`id`)   ON DELETE RESTRICT,
     CONSTRAINT `fk_livraisons_livreur`  FOREIGN KEY (`livreur_id`)  REFERENCES `employes`(`id`)  ON DELETE RESTRICT
@@ -214,6 +217,7 @@ CREATE TABLE IF NOT EXISTS `incidents` (
     `date_resolution` DATETIME NULL,
     PRIMARY KEY (`id`),
     INDEX `idx_incidents_statut` (`statut`),
+    INDEX `idx_incidents_date_creation` (`date_creation`),
     CONSTRAINT `fk_incidents_commande` FOREIGN KEY (`commande_id`) REFERENCES `commandes`(`id`)         ON DELETE CASCADE,
     CONSTRAINT `fk_incidents_article`  FOREIGN KEY (`article_id`)  REFERENCES `articles_commande`(`id`) ON DELETE SET NULL,
     CONSTRAINT `fk_incidents_employe`  FOREIGN KEY (`employe_id`)  REFERENCES `employes`(`id`)          ON DELETE RESTRICT
@@ -259,6 +263,7 @@ CREATE TABLE IF NOT EXISTS `mouvements_consommables` (
     `motif`             VARCHAR(255)  NOT NULL,
     PRIMARY KEY (`id`),
     INDEX `idx_mouvements_consommable_date` (`consommable_id`, `date_mouvement`),
+    INDEX `idx_mouvements_date` (`date_mouvement`),
     CONSTRAINT `fk_mouvement_consommable` FOREIGN KEY (`consommable_id`) REFERENCES `consommables`(`id`) ON DELETE RESTRICT,
     CONSTRAINT `fk_mouvement_employe` FOREIGN KEY (`employe_id`) REFERENCES `employes`(`id`) ON DELETE RESTRICT,
     CONSTRAINT `ck_mouvement_quantite_positive` CHECK (`quantite` > 0)
