@@ -1,12 +1,19 @@
 ﻿using System.Windows;
 using System.Windows.Controls;
 using FreshCare.Core.Modele;
+using FreshCare.App.Views;
+using FreshCare.Core.Modele.Interfaces;
+using FreshCare.Core.Services;
 
 namespace FreshCare.App;
 
 public partial class MainWindow : Window
 {
     private Employe? _employeConnecte;
+    private IRepository<Employe>? _repoEmployes;
+    private AuthService? _authService;
+    private AuditService? _auditService;
+    private object? _vueAccueilParDefaut;
 
     public MainWindow()
     {
@@ -17,9 +24,16 @@ public partial class MainWindow : Window
     /// <summary>
     /// Configure la fenêtre avec l'employé connecté et filtre la Sidebar selon son rôle (RBAC).
     /// </summary>
-    public void InitialiserSession(Employe employe, string texteLicence)
+    public void InitialiserSession(
+    Employe employe, string texteLicence,
+    IRepository<Employe> repoEmployes, AuthService authService, AuditService auditService)
     {
         _employeConnecte = employe;
+        _repoEmployes = repoEmployes;
+        _authService = authService;
+        _auditService = auditService;
+        _vueAccueilParDefaut ??= ZoneContenuPrincipal.Content;
+
         TxtNomUtilisateur.Text = employe.ObtenirNomComplet();
         TxtRoleUtilisateur.Text = employe.Role.ToString();
         TxtAvatar.Text = employe.Prenom[..1].ToUpperInvariant();
@@ -54,9 +68,15 @@ public partial class MainWindow : Window
         if (sender is not Button btn || btn.Tag is not string page) return;
         TxtTitrePage.Text = $"{btn.Content.ToString()?.Trim()} — Fresh & Care";
 
-        // Les vues dédiées de chaque membre seront branchées ici au fur et à mesure
-        MessageBox.Show($"Navigation vers le module : {page}\n(Les vues dédiées seront branchées ici dès que chaque membre aura fini son module.)",
-            "Fresh & Care", MessageBoxButton.OK, MessageBoxImage.Information);
+        if (page == "Dashboard")
+            ZoneContenuPrincipal.Content = _vueAccueilParDefaut;
+        else if (page == "Employes" && _repoEmployes is not null && _authService is not null)
+            ZoneContenuPrincipal.Content = new EmployeesView(_repoEmployes, _authService);
+        else if (page == "Audit" && _auditService is not null)
+            ZoneContenuPrincipal.Content = new AuditView(_auditService);
+        else
+            MessageBox.Show($"Module '{page}' prêt à être branché dès que le membre responsable aura terminé.",
+                "Fresh & Care", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
     private void BtnNouveauDepot_Click(object sender, RoutedEventArgs e)
