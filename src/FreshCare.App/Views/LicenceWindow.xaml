@@ -1,0 +1,44 @@
+﻿<Window x:Class="FreshCare.App.Views.LicenceWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Fresh &amp; Care — Activation de Licence"
+        Height="420" Width="520"
+        WindowStartupLocation="CenterScreen"
+        ResizeMode="NoResize"
+        Background="{StaticResource CanvasBrush}">
+
+    <Border Margin="24" Style="{StaticResource FreshCard}">
+        <StackPanel VerticalAlignment="Center">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,14">
+                <Border Width="48" Height="48" CornerRadius="24" Background="White"
+                        BorderBrush="{StaticResource GoldBrush}" BorderThickness="2" Padding="2">
+                    <Image Source="pack://application:,,,/Assets/fresh-care-logo.png" Stretch="Uniform" />
+                </Border>
+                <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                    <TextBlock FontSize="18" FontWeight="Bold" Foreground="{StaticResource NavyBrush}">
+                        <Run Text="FRESH " /><Run Text="&amp;" Foreground="{StaticResource GoldBrush}" /><Run Text=" CARE" />
+                    </TextBlock>
+                    <TextBlock Text="ACTIVATION DE LICENCE" FontSize="10" FontWeight="Bold" Foreground="{StaticResource MutedBrush}" />
+                </StackPanel>
+            </StackPanel>
+
+            <Border Background="{StaticResource RedSoftBrush}" BorderBrush="#F2CECA" BorderThickness="1"
+                    CornerRadius="7" Padding="12" Margin="0,0,0,16">
+                <TextBlock x:Name="TxtMessageEtat" Text="Votre période d'essai a expiré. Saisissez une clé d'activation valide."
+                           Foreground="{StaticResource RedBrush}" FontSize="12" TextWrapping="Wrap" />
+            </Border>
+
+            <TextBlock Text="Clé d'activation (ex. FCARE-2026-KEYC-B2OK)" FontSize="12" FontWeight="SemiBold"
+                       Foreground="{StaticResource NavyBrush}" Margin="0,0,0,6" />
+            <TextBox x:Name="TxtCle" Style="{StaticResource FreshInput}" CharacterCasing="Upper" Margin="0,0,0,14" />
+
+            <TextBlock x:Name="TxtErreur" Foreground="{StaticResource RedBrush}" FontSize="11"
+                       Visibility="Collapsed" TextWrapping="Wrap" Margin="0,0,0,10" />
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="Quitter" Style="{StaticResource OutlineButton}" Margin="0,0,10,0" Click="BtnQuitter_Click" />
+                <Button x:Name="BtnActiver" Content="Activer la licence" Style="{StaticResource PrimaryButton}" Click="BtnActiver_Click" />
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</Window>

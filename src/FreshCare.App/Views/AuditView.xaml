@@ -1,0 +1,31 @@
+﻿<UserControl x:Class="FreshCare.App.Views.AuditView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel>
+        <TextBlock Text="Journal d'audit (Traçabilité)" FontSize="24" FontWeight="Bold" Foreground="{StaticResource NavyBrush}" />
+        <TextBlock Text="Historique inviolable (ajout seul — RG-19) de toutes les connexions et actions sensibles."
+                   FontSize="12.5" Foreground="{StaticResource MutedBrush}" Margin="0,4,0,18" />
+
+        <Border Style="{StaticResource FreshCard}">
+            <StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                    <TextBox x:Name="TxtFiltreAction" Style="{StaticResource FreshInput}" Width="280" Margin="0,0,10,0"
+                             ToolTip="Filtrer par action (ex. LOGIN_OK, DEBUT_ESSAI, MODIF_EMPLOYE)" />
+                    <Button Content="Filtrer" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" Click="BtnFiltrer_Click" />
+                    <Button Content="Tout afficher" Style="{StaticResource OutlineButton}" Click="BtnTout_Click" />
+                </StackPanel>
+
+                <DataGrid x:Name="GridAudit" AutoGenerateColumns="False" IsReadOnly="True"
+                          Height="430" HeadersVisibility="Column" GridLinesVisibility="Horizontal">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Date &amp; Heure" Binding="{Binding DateAction, StringFormat=dd/MM/yyyy HH:mm:ss}" Width="145" />
+                        <DataGridTextColumn Header="Action" Binding="{Binding TypeAction}" Width="150" />
+                        <DataGridTextColumn Header="Poste" Binding="{Binding NomPoste}" Width="140" />
+                        <DataGridTextColumn Header="ID Emp." Binding="{Binding EmployeId}" Width="70" />
+                        <DataGridTextColumn Header="Détails" Binding="{Binding Details}" Width="*" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>
