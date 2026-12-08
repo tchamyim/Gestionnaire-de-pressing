@@ -98,8 +98,8 @@
             </Border>
 
             <!-- CONTENU CENTRAL (Les vues des 5 membres s'afficheront ici) -->
-            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="32,24,32,80">
-                <ContentControl x:Name="ZoneContenuPrincipal">
+            <ContentControl Grid.Row="1" x:Name="ZoneContenuPrincipal" Margin="32,24,32,80">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <!-- Vue d'accueil par défaut en attendant DashboardView de Junior -->
                     <StackPanel>
                         <TextBlock Text="Vue d'ensemble" FontSize="26" FontWeight="Bold" Foreground="{StaticResource NavyBrush}" />
@@ -146,8 +146,8 @@
                             </StackPanel>
                         </Border>
                     </StackPanel>
-                </ContentControl>
-            </ScrollViewer>
+                </ScrollViewer>
+            </ContentControl>
 
             <!-- BOUTON FLOTTANT NAYA (BAS DROITE) -->
             <Button x:Name="BtnNaya" Grid.Row="1" HorizontalAlignment="Right" VerticalAlignment="Bottom"

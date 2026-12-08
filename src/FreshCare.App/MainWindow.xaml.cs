@@ -1,5 +1,7 @@
 ﻿using System.Windows;
 using System.Windows.Controls;
+using FreshCare.App.Infrastructure;
+using FreshCare.App.Views;
 using FreshCare.Core.Modele;
 
 namespace FreshCare.App;
@@ -7,6 +9,7 @@ namespace FreshCare.App;
 public partial class MainWindow : Window
 {
     private Employe? _employeConnecte;
+    private AtelierModuleFactory? _modulesAtelier;
 
     public MainWindow()
     {
@@ -54,10 +57,43 @@ public partial class MainWindow : Window
         if (sender is not Button btn || btn.Tag is not string page) return;
         TxtTitrePage.Text = $"{btn.Content.ToString()?.Trim()} — Fresh & Care";
 
-        // Les vues dédiées de chaque membre seront branchées ici au fur et à mesure
-        MessageBox.Show($"Navigation vers le module : {page}\n(Les vues dédiées seront branchées ici dès que chaque membre aura fini son module.)",
-            "Fresh & Care", MessageBoxButton.OK, MessageBoxImage.Information);
+        try
+        {
+            switch (page)
+            {
+                case "Atelier":
+                    ZoneContenuPrincipal.Content = new OrdersAtelierView(ModulesAtelier().Atelier, EmployePourModule());
+                    break;
+                case "Incidents":
+                    ZoneContenuPrincipal.Content = new IncidentsView(ModulesAtelier().Incidents, EmployePourModule());
+                    break;
+                case "Stocks":
+                    ZoneContenuPrincipal.Content = new InventoryMachinesView(ModulesAtelier().Ressources, EmployePourModule());
+                    break;
+                default:
+                    MessageBox.Show($"Navigation vers le module : {page}", "Fresh & Care", MessageBoxButton.OK, MessageBoxImage.Information);
+                    break;
+            }
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Impossible d'ouvrir le module. Vérifiez la configuration MySQL et le schéma FreshCare.\n\n{ex.Message}",
+                "Fresh & Care", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
     }
+
+    private AtelierModuleFactory ModulesAtelier() => _modulesAtelier ??= AtelierModuleFactory.Creer();
+
+    private Employe EmployePourModule() => _employeConnecte ?? new Employe
+    {
+        Id = 0,
+        Nom = "BOUGUIA",
+        Prenom = "Josiane",
+        Telephone = "0000000000",
+        Matricule = "LOCAL-ADMIN",
+        Login = "local-admin",
+        Role = RoleEmploye.Admin
+    };
 
     private void BtnNouveauDepot_Click(object sender, RoutedEventArgs e)
     {

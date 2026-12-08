@@ -1,0 +1,120 @@
+<UserControl x:Class="FreshCare.App.Views.InventoryMachinesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid Margin="2">
+        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+        <StackPanel Grid.Row="0" Margin="0,0,0,16">
+            <TextBlock Text="Machines &amp; consommables" FontSize="26" FontWeight="Bold" Foreground="{StaticResource NavyBrush}" />
+            <TextBlock Text="Suivez la disponibilité du parc et les quantités de stock atelier." Foreground="{StaticResource MutedBrush}" Margin="0,4,0,0" />
+        </StackPanel>
+        <TabControl Grid.Row="1" Background="Transparent" BorderThickness="0">
+            <TabItem Header="Parc machines">
+                <Grid Margin="0,12,0,0">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="3*" /><ColumnDefinition Width="340" /></Grid.ColumnDefinitions>
+                    <DataGrid Grid.Column="0" ItemsSource="{Binding Machines}" SelectedItem="{Binding MachineSelectionnee}"
+                              AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" RowHeaderWidth="0"
+                              HeadersVisibility="Column" GridLinesVisibility="Horizontal" Background="White" BorderBrush="{StaticResource LineBrush}">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Référence" Binding="{Binding Reference}" Width="100" />
+                            <DataGridTextColumn Header="Nom" Binding="{Binding Nom}" Width="*" />
+                            <DataGridTextColumn Header="Type" Binding="{Binding Type}" Width="95" />
+                            <DataGridTextColumn Header="Capacité kg" Binding="{Binding CapaciteKg}" Width="85" />
+                            <DataGridTextColumn Header="État" Binding="{Binding Etat}" Width="110" />
+                            <DataGridTextColumn Header="Dernière maintenance" Binding="{Binding DateDerniereMaintenance, StringFormat=dd/MM/yyyy}" Width="135" />
+                            <DataGridTemplateColumn Header="Actions" Width="190">
+                                <DataGridTemplateColumn.CellTemplate><DataTemplate>
+                                    <WrapPanel>
+                                        <Button Content="Démarrer" Margin="2" Padding="5,3" Style="{StaticResource OutlineButton}"
+                                                Command="{Binding DataContext.DemarrerMachineCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" />
+                                        <Button Content="Panne" Margin="2" Padding="5,3" Style="{StaticResource OutlineButton}"
+                                                Command="{Binding DataContext.PanneCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" />
+                                        <Button Content="Maintenance" Margin="2" Padding="5,3" Style="{StaticResource OutlineButton}"
+                                                Command="{Binding DataContext.MaintenanceCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" />
+                                        <Button Content="Remise en service" Margin="2" Padding="5,3" Style="{StaticResource PrimaryButton}"
+                                                Command="{Binding DataContext.RemettreEnServiceCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" />
+                                    </WrapPanel>
+                                </DataTemplate></DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" Margin="14,0,0,0">
+                        <Border Style="{StaticResource FreshCard}">
+                            <StackPanel>
+                                <TextBlock Text="Enregistrer / modifier" FontSize="17" FontWeight="Bold" Foreground="{StaticResource NavyBrush}" Margin="0,0,0,10" />
+                                <TextBlock Text="Référence unique" Foreground="{StaticResource MutedBrush}" />
+                                <TextBox Style="{StaticResource FreshInput}" Text="{Binding ReferenceMachine, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBlock Text="Nom" Foreground="{StaticResource MutedBrush}" Margin="0,7,0,0" />
+                                <TextBox Style="{StaticResource FreshInput}" Text="{Binding NomMachine, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBlock Text="Type" Foreground="{StaticResource MutedBrush}" Margin="0,7,0,0" />
+                                <ComboBox Style="{StaticResource FreshInput}" ItemsSource="{Binding TypesMachines}" SelectedItem="{Binding TypeMachine}" />
+                                <TextBlock Text="Capacité (kg)" Foreground="{StaticResource MutedBrush}" Margin="0,7,0,0" />
+                                <TextBox Style="{StaticResource FreshInput}" Text="{Binding CapaciteMachine, UpdateSourceTrigger=PropertyChanged}" />
+                                <Button Content="Enregistrer une machine" Style="{StaticResource PrimaryButton}" Command="{Binding CreerMachineCommand}" Margin="0,10,0,0" />
+                                <Button Content="Modifier la machine sélectionnée" Style="{StaticResource OutlineButton}" Command="{Binding ModifierMachineCommand}" Margin="0,7,0,0" />
+                            </StackPanel>
+                        </Border>
+                    </ScrollViewer>
+                </Grid>
+            </TabItem>
+            <TabItem Header="Consommables">
+                <Grid Margin="0,12,0,0">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="3*" /><ColumnDefinition Width="340" /></Grid.ColumnDefinitions>
+                    <DataGrid Grid.Column="0" ItemsSource="{Binding Consommables}" SelectedItem="{Binding ConsommableSelectionne}"
+                              AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" RowHeaderWidth="0"
+                              HeadersVisibility="Column" GridLinesVisibility="Horizontal" Background="White" BorderBrush="{StaticResource LineBrush}">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Consommable" Binding="{Binding Nom}" Width="*" />
+                            <DataGridTextColumn Header="Stock" Binding="{Binding QuantiteStock}" Width="90" />
+                            <DataGridTextColumn Header="Unité" Binding="{Binding Unite}" Width="85" />
+                            <DataGridTextColumn Header="Seuil" Binding="{Binding SeuilAlerte}" Width="80" />
+                            <DataGridTextColumn Header="Mise à jour" Binding="{Binding DerniereMaj, StringFormat=dd/MM HH:mm}" Width="115" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" Margin="14,0,0,0">
+                        <StackPanel>
+                            <Border Style="{StaticResource FreshCard}" Margin="0,0,0,10">
+                                <StackPanel>
+                                    <TextBlock Text="Consommable" FontSize="17" FontWeight="Bold" Foreground="{StaticResource NavyBrush}" Margin="0,0,0,10" />
+                                    <TextBlock Text="Nom" Foreground="{StaticResource MutedBrush}" /><TextBox Style="{StaticResource FreshInput}" Text="{Binding NomConsommable, UpdateSourceTrigger=PropertyChanged}" />
+                                    <TextBlock Text="Unité" Foreground="{StaticResource MutedBrush}" Margin="0,7,0,0" /><TextBox Style="{StaticResource FreshInput}" Text="{Binding UniteConsommable, UpdateSourceTrigger=PropertyChanged}" />
+                                    <TextBlock Text="Seuil d'alerte" Foreground="{StaticResource MutedBrush}" Margin="0,7,0,0" /><TextBox Style="{StaticResource FreshInput}" Text="{Binding SeuilConsommable, UpdateSourceTrigger=PropertyChanged}" />
+                                    <Button Content="Créer" Style="{StaticResource PrimaryButton}" Command="{Binding CreerConsommableCommand}" Margin="0,9,0,0" />
+                                    <Button Content="Modifier la sélection" Style="{StaticResource OutlineButton}" Command="{Binding ModifierConsommableCommand}" Margin="0,6,0,0" />
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource FreshCard}" Margin="0,0,0,10">
+                                <StackPanel>
+                                    <TextBlock Text="Mouvement de stock" FontSize="17" FontWeight="Bold" Foreground="{StaticResource NavyBrush}" Margin="0,0,0,10" />
+                                    <TextBlock Text="Quantité" Foreground="{StaticResource MutedBrush}" /><TextBox Style="{StaticResource FreshInput}" Text="{Binding QuantiteMouvement, UpdateSourceTrigger=PropertyChanged}" />
+                                    <TextBlock Text="Motif" Foreground="{StaticResource MutedBrush}" Margin="0,7,0,0" /><TextBox Style="{StaticResource FreshInput}" Text="{Binding MotifMouvement, UpdateSourceTrigger=PropertyChanged}" />
+                                    <WrapPanel Margin="0,9,0,0">
+                                        <Button Content="Entrée" Style="{StaticResource PrimaryButton}" Command="{Binding EntreeStockCommand}" Margin="0,0,7,0" />
+                                        <Button Content="Sortie" Style="{StaticResource OutlineButton}" Command="{Binding SortieStockCommand}" />
+                                    </WrapPanel>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource FreshCard}" Background="{StaticResource GoldSoftBrush}">
+                                <StackPanel>
+                                    <TextBlock Text="Alertes de stock" FontSize="17" FontWeight="Bold" Foreground="{StaticResource NavyBrush}" Margin="0,0,0,8" />
+                                    <ItemsControl ItemsSource="{Binding AlertesStock}">
+                                        <ItemsControl.ItemTemplate><DataTemplate>
+                                            <StackPanel Orientation="Horizontal" Margin="0,2">
+                                                <TextBlock Text="{Binding Nom}" Foreground="{StaticResource RedBrush}" />
+                                                <TextBlock Text=" : " Foreground="{StaticResource RedBrush}" />
+                                                <TextBlock Text="{Binding QuantiteStock}" Foreground="{StaticResource RedBrush}" />
+                                                <TextBlock Text=" {Binding Unite}" Foreground="{StaticResource RedBrush}" />
+                                            </StackPanel>
+                                        </DataTemplate></ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+            </TabItem>
+        </TabControl>
+        <DockPanel Grid.Row="2" IsHitTestVisible="False" VerticalAlignment="Bottom" Margin="4,0,0,4">
+            <TextBlock Text="{Binding Message}" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" />
+        </DockPanel>
+    </Grid>
+</UserControl>

@@ -1,0 +1,55 @@
+<UserControl x:Class="FreshCare.App.Views.OrdersAtelierView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid Margin="2">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <StackPanel Grid.Row="0" Margin="0,0,0,18">
+            <TextBlock Text="File atelier" FontSize="26" FontWeight="Bold" Foreground="{StaticResource NavyBrush}" />
+            <TextBlock Text="Suivez les commandes et faites avancer chaque ticket dans son cycle de production." Foreground="{StaticResource MutedBrush}" Margin="0,4,0,0" />
+        </StackPanel>
+        <Border Grid.Row="1" Style="{StaticResource FreshCard}" Padding="12" Margin="0,0,0,12">
+            <WrapPanel VerticalAlignment="Center">
+                <TextBox Width="250" Margin="0,0,12,0" Style="{StaticResource FreshInput}" Text="{Binding Recherche, UpdateSourceTrigger=PropertyChanged}" ToolTip="Rechercher par ticket ou client" />
+                <ComboBox Width="190" Margin="0,0,12,0" Style="{StaticResource FreshInput}" ItemsSource="{Binding Etapes}" SelectedItem="{Binding FiltreEtape}" />
+                <CheckBox Content="Retards uniquement" IsChecked="{Binding UniquementRetards}" VerticalAlignment="Center" Margin="4,0,18,0" />
+                <CheckBox Content="Express uniquement" IsChecked="{Binding UniquementExpress}" VerticalAlignment="Center" Margin="4,0,18,0" />
+                <Button Content="Actualiser" Style="{StaticResource OutlineButton}" Command="{Binding RechargerCommand}" />
+            </WrapPanel>
+        </Border>
+        <DataGrid Grid.Row="2" ItemsSource="{Binding CommandesFiltrees}" SelectedItem="{Binding CommandeSelectionnee}"
+                  AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" SelectionMode="Single"
+                  HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeaderWidth="0" Background="White"
+                  BorderBrush="{StaticResource LineBrush}">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Ticket" Binding="{Binding Numero}" Width="130" />
+                <DataGridTextColumn Header="Client" Binding="{Binding NomClient}" Width="*" MinWidth="150" />
+                <DataGridTextColumn Header="Étape" Binding="{Binding Statut}" Width="145" />
+                <DataGridTextColumn Header="Retrait prévu" Binding="{Binding DateRetraitPrevue, StringFormat=dd/MM HH:mm}" Width="120" />
+                <DataGridCheckBoxColumn Header="Express" Binding="{Binding EstExpress}" Width="70" />
+                <DataGridTextColumn Header="Cintre" Binding="{Binding EmplacementCintre}" Width="90" />
+                <DataGridTemplateColumn Header="Action" Width="430">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <WrapPanel>
+                                <Button Content="Blanchiment" Margin="2" Padding="7,4" Style="{StaticResource OutlineButton}"
+                                        Command="{Binding DataContext.BlanchimentCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" />
+                                <Button Content="Avancer" Margin="2" Padding="7,4" Style="{StaticResource OutlineButton}"
+                                        Command="{Binding DataContext.AvancerCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" />
+                                <Button Content="Contrôle qualité" Margin="2" Padding="7,4" Style="{StaticResource OutlineButton}"
+                                        Command="{Binding DataContext.ControleQualiteCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" />
+                                <Button Content="Remise comptoir" Margin="2" Padding="7,4" Style="{StaticResource PrimaryButton}"
+                                        Command="{Binding DataContext.LivrerComptoirCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" />
+                            </WrapPanel>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+            </DataGrid.Columns>
+        </DataGrid>
+        <TextBlock Grid.Row="3" Text="{Binding Message}" Foreground="{StaticResource MutedBrush}" Margin="4,10,0,0" TextWrapping="Wrap" />
+    </Grid>
+</UserControl>
