@@ -39,6 +39,7 @@ public sealed class RelayCommand(Action<object?> execute, Func<object?, bool>? c
     public bool CanExecute(object? parameter) => canExecute?.Invoke(parameter) ?? true;
     public void Execute(object? parameter) => execute(parameter);
     public void RaiseCanExecuteChanged() => CommandManager.InvalidateRequerySuggested();
+    public void NotifyCanExecuteChanged() => CommandManager.InvalidateRequerySuggested();
 }
 
 /// <summary>
@@ -58,6 +59,11 @@ public sealed class AsyncRelayCommand : ICommand
         _onError = onError;
     }
 
+    public AsyncRelayCommand(Func<Task> executeAsync, Func<bool>? canExecute = null, Action<Exception>? onError = null)
+        : this(_ => executeAsync(), canExecute is null ? null : _ => canExecute(), onError)
+    {
+    }
+
     public event EventHandler? CanExecuteChanged
     {
         add => CommandManager.RequerySuggested += value;
@@ -67,6 +73,7 @@ public sealed class AsyncRelayCommand : ICommand
     public bool CanExecute(object? parameter) => !_enCours && (_canExecute?.Invoke(parameter) ?? true);
 
     public void RaiseCanExecuteChanged() => CommandManager.InvalidateRequerySuggested();
+    public void NotifyCanExecuteChanged() => CommandManager.InvalidateRequerySuggested();
 
     public async void Execute(object? parameter)
     {

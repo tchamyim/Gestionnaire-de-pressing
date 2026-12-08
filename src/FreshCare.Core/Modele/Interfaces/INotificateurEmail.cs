@@ -15,4 +15,10 @@ public interface INotificateurEmail
     /// <summary>Prévient le client que sa commande est prête (n° de ticket + cintre).</summary>
     Task<ResultatEnvoiEmail> EnvoyerNotificationPreteAsync(Client client, Commande commande,
         CancellationToken annulation = default);
+
+    /// <summary>Surcharge simplifiée (utilisée par Naya / Atelier) déléguant à l'envoi complet.</summary>
+    Task EnvoyerNotificationPreteAsync(string emailDestinataire, string numeroCommande, string nomClient, string? emplacementCintre)
+        => EnvoyerNotificationPreteAsync(
+            new ClientParticulier { Nom = string.IsNullOrWhiteSpace(nomClient) ? "Client" : nomClient, Prenom = "-", Telephone = "600000000", Email = emailDestinataire },
+            new Commande { Numero = numeroCommande, EmplacementCintre = emplacementCintre });
 }
