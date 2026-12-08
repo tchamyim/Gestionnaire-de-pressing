@@ -9,6 +9,7 @@ namespace FreshCare.Infrastructure.Data;
 public sealed class MySqlConnectionFactory
 {
     private readonly string _connectionString;
+    public string ChaineConnexion => _connectionString;
 
     public MySqlConnectionFactory(string connectionString)
     {

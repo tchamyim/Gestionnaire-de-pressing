@@ -37,7 +37,17 @@ public sealed class TariffsViewModel : ObservableObject
     public string[] FiltresCategorie { get; } = ["Toutes", "Courant", "Delicat", "Maison"];
     public CategorieArticle[] CategoriesDisponibles { get; } = Enum.GetValues<CategorieArticle>();
 
-    public bool EstAdmin => DemoAppContext.Instance.RoleActif == RoleEmploye.Admin;
+    private bool? _estAdminForce;
+    public bool EstAdmin
+    {
+        get => _estAdminForce ?? (DemoAppContext.Instance.RoleActif == RoleEmploye.Admin);
+        set
+        {
+            _estAdminForce = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(EstLectureSeule));
+        }
+    }
     public bool EstLectureSeule => !EstAdmin;
 
     public string FiltreCategorie
