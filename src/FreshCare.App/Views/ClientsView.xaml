@@ -1,0 +1,190 @@
+<UserControl x:Class="FreshCare.App.Views.ClientsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="{StaticResource BgMainBrush}">
+    <Grid Margin="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- En-tête + KPIs Clients -->
+        <Grid Grid.Row="0" Margin="0,0,0,18">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <StackPanel>
+                <TextBlock Text="GESTION DES CLIENTS" FontSize="11" FontWeight="Bold" Foreground="{StaticResource GoldBrush}" />
+                <TextBlock Text="Répertoire Clients (Particuliers &amp; Professionnels)" FontSize="22" FontWeight="Bold" Foreground="{StaticResource NavyDeepBrush}" Margin="0,2,0,0" />
+            </StackPanel>
+
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button Content="+ Nouveau client" Style="{StaticResource FcPrimaryButtonStyle}" Click="BtnNouveauClient_Click" />
+            </StackPanel>
+        </Grid>
+
+        <!-- Mini cartes KPI -->
+        <UniformGrid Grid.Row="1" Columns="4" Margin="0,0,0,16">
+            <Border Style="{StaticResource FcCardStyle}" Margin="0,0,10,0">
+                <StackPanel>
+                    <TextBlock Text="TOTAL CLIENTS" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" />
+                    <TextBlock Text="{Binding NbTotalClients}" FontSize="24" FontWeight="Bold" Foreground="{StaticResource NavyDeepBrush}" Margin="0,4,0,0" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource FcCardStyle}" Margin="5,0,5,0">
+                <StackPanel>
+                    <TextBlock Text="PARTICULIERS" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" />
+                    <TextBlock Text="{Binding NbParticuliers}" FontSize="24" FontWeight="Bold" Foreground="{StaticResource BlueAccentBrush}" Margin="0,4,0,0" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource FcCardStyle}" Margin="5,0,5,0">
+                <StackPanel>
+                    <TextBlock Text="PROFESSIONNELS" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" />
+                    <TextBlock Text="{Binding NbProfessionnels}" FontSize="24" FontWeight="Bold" Foreground="{StaticResource GoldBrush}" Margin="0,4,0,0" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource FcCardStyle}" Margin="10,0,0,0">
+                <StackPanel>
+                    <TextBlock Text="IMPAYÉS CLIENTS" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" />
+                    <TextBlock Text="{Binding TotalImpayes, StringFormat={}{0:N0} FCFA}" FontSize="22" FontWeight="Bold" Foreground="{StaticResource RedAlertBrush}" Margin="0,4,0,0" />
+                </StackPanel>
+            </Border>
+        </UniformGrid>
+
+        <!-- Barre de recherche, filtres et actions -->
+        <Border Grid.Row="2" Style="{StaticResource FcCardStyle}" Padding="14" Margin="0,0,0,16">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="2*" />
+                    <ColumnDefinition Width="170" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0" Orientation="Vertical" Margin="0,0,12,0">
+                    <TextBlock Text="Rechercher (nom, raison sociale, téléphone, e-mail)" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4" />
+                    <TextBox Style="{StaticResource FcTextBoxStyle}"
+                             Text="{Binding RechercheTexte, UpdateSourceTrigger=PropertyChanged}"
+                             ToolTip="Recherche instantanée" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Margin="0,0,12,0">
+                    <TextBlock Text="Type de client" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4" />
+                    <ComboBox Style="{StaticResource FcComboBoxStyle}"
+                              ItemsSource="{Binding FiltresDisponibles}"
+                              SelectedItem="{Binding FiltreType}" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Bottom">
+                    <Button Content="Voir fiche" Style="{StaticResource FcOutlineButtonStyle}" Margin="0,0,8,0" Click="BtnVoirFiche_Click" />
+                    <Button Content="Modifier" Style="{StaticResource FcOutlineButtonStyle}" Margin="0,0,8,0" Click="BtnModifier_Click" />
+                    <Button Content="Supprimer" Style="{StaticResource FcDangerButtonStyle}" Click="BtnSupprimer_Click" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Tableau DataGrid + Bannière message -->
+        <Grid Grid.Row="3">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <Border Grid.Row="0" Margin="0,0,0,10" Padding="12,9" CornerRadius="8">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="Visibility" Value="Visible" />
+                        <Setter Property="Background" Value="{StaticResource GreenSoftBrush}" />
+                        <Setter Property="BorderBrush" Value="{StaticResource GreenStatusBrush}" />
+                        <Setter Property="BorderThickness" Value="1" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding MessageInfo}" Value="{x:Null}">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding MessageInfo}" Value="">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding EstErreur}" Value="True">
+                                <Setter Property="Background" Value="{StaticResource RedSoftBrush}" />
+                                <Setter Property="BorderBrush" Value="{StaticResource RedAlertBrush}" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <TextBlock Text="{Binding MessageInfo}" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" />
+            </Border>
+
+            <Border Grid.Row="1" Style="{StaticResource FcCardStyle}" Padding="0">
+                <DataGrid x:Name="ClientsGrid"
+                          Style="{StaticResource FcDataGridStyle}"
+                          ColumnHeaderStyle="{StaticResource FcDataGridHeaderStyle}"
+                          ItemsSource="{Binding Clients}"
+                          SelectedItem="{Binding ClientSelectionne}"
+                          MouseDoubleClick="ClientsGrid_MouseDoubleClick">
+                    <DataGrid.Columns>
+                        <DataGridTemplateColumn Header="Client" Width="2.2*">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0">
+                                        <Border Width="30" Height="30" CornerRadius="15" Background="{StaticResource NavyDeepBrush}" Margin="0,0,10,0">
+                                            <TextBlock Text="{Binding Initiales}" Foreground="{StaticResource GoldBrush}" FontWeight="Bold" FontSize="11" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        </Border>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding NomComplet}" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
+                                            <TextBlock Text="{Binding AdresseCourte}" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+
+                        <DataGridTemplateColumn Header="Type" Width="130">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Border CornerRadius="12" Padding="10,4" HorizontalAlignment="Left" Margin="8,0">
+                                        <Border.Style>
+                                            <Style TargetType="Border">
+                                                <Setter Property="Background" Value="{StaticResource BlueSoftBrush}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding EstProfessionnel}" Value="True">
+                                                        <Setter Property="Background" Value="#FBF4E3" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                        <TextBlock Text="{Binding TypeLibelle}" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource NavyDeepBrush}" />
+                                    </Border>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+
+                        <DataGridTextColumn Header="Téléphone" Binding="{Binding Telephone}" Width="140" />
+                        <DataGridTextColumn Header="Fidélité / Conditions" Binding="{Binding AvantageResume}" Width="1.6*" />
+
+                        <DataGridTemplateColumn Header="Solde impayé" Width="145">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding SoldeImpayeTexte}" FontWeight="Bold" VerticalAlignment="Center" Margin="10,0">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Foreground" Value="{StaticResource GreenStatusBrush}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding AImpaye}" Value="True">
+                                                        <Setter Property="Foreground" Value="{StaticResource RedAlertBrush}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

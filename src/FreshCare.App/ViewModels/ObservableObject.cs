@@ -1,0 +1,78 @@
+using System.ComponentModel;
+using System.Runtime.CompilerServices;
+using System.Windows.Input;
+
+namespace FreshCare.App.ViewModels;
+
+/// <summary>
+/// Classe de base MVVM notifiant la vue des changements de propriétés.
+/// </summary>
+public abstract class ObservableObject : INotifyPropertyChanged
+{
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    protected bool SetProperty<T>(ref T storage, T value, [CallerMemberName] string? propertyName = null)
+    {
+        if (EqualityComparer<T>.Default.Equals(storage, value))
+            return false;
+
+        storage = value;
+        OnPropertyChanged(propertyName);
+        return true;
+    }
+
+    protected void OnPropertyChanged([CallerMemberName] string? propertyName = null)
+        => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+}
+
+/// <summary>
+/// Commande synchrone légère pour le pattern MVVM WPF.
+/// </summary>
+public sealed class RelayCommand(Action<object?> execute, Func<object?, bool>? canExecute = null) : ICommand
+{
+    public event EventHandler? CanExecuteChanged
+    {
+        add => CommandManager.RequerySuggested += value;
+        remove => CommandManager.RequerySuggested -= value;
+    }
+
+    public bool CanExecute(object? parameter) => canExecute?.Invoke(parameter) ?? true;
+    public void Execute(object? parameter) => execute(parameter);
+    public void RaiseCanExecuteChanged() => CommandManager.InvalidateRequerySuggested();
+}
+
+/// <summary>
+/// Commande asynchrone évitant de figer l'interface WPF lors des opérations repository.
+/// </summary>
+public sealed class AsyncRelayCommand(Func<object?, Task> executeAsync, Func<object?, bool>? canExecute = null) : ICommand
+{
+    private bool _enCours;
+
+    public event EventHandler? CanExecuteChanged
+    {
+        add => CommandManager.RequerySuggested += value;
+        remove => CommandManager.RequerySuggested -= value;
+    }
+
+    public bool CanExecute(object? parameter) => !_enCours && (canExecute?.Invoke(parameter) ?? true);
+
+    public void RaiseCanExecuteChanged() => CommandManager.InvalidateRequerySuggested();
+
+    public async void Execute(object? parameter)
+    {
+        if (!CanExecute(parameter))
+            return;
+
+        _enCours = true;
+        CommandManager.InvalidateRequerySuggested();
+        try
+        {
+            await executeAsync(parameter);
+        }
+        finally
+        {
+            _enCours = false;
+            CommandManager.InvalidateRequerySuggested();
+        }
+    }
+}
