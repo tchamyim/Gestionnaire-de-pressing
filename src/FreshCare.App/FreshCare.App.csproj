@@ -13,4 +13,11 @@
     <UseWPF>true</UseWPF>
   </PropertyGroup>
 
+ <ItemGroup>
+	<Resource Include="Assets\fresh-care-logo.png" />
+	<Resource Include="Assets\fresh-care-reference.jpg" />
+	<Resource Include="Assets\FreshCare.ico" />
+ </ItemGroup>
+
+
 </Project>

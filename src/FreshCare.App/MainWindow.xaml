@@ -1,12 +1,171 @@
 ﻿<Window x:Class="FreshCare.App.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:local="clr-namespace:FreshCare.App"
-        mc:Ignorable="d"
-        Title="MainWindow" Height="450" Width="800">
-    <Grid>
+        Title="Fresh &amp; Care — Gestion de Pressing"
+        Height="780" Width="1320"
+        MinHeight="650" MinWidth="1050"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource CanvasBrush}">
 
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="255" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- ===== SIDEBAR GAUCHE FIXE (#09283C) ===== -->
+        <Border Grid.Column="0" Background="{StaticResource NavyDeepBrush}" Padding="18,22,18,16">
+            <DockPanel LastChildFill="True">
+                <!-- Logo + Marque -->
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="4,0,0,22">
+                    <Border Width="42" Height="42" CornerRadius="21" Background="White"
+                            BorderBrush="{StaticResource GoldBrush}" BorderThickness="2" Padding="2">
+                        <Image Source="pack://application:,,,/Assets/fresh-care-logo.png" Stretch="Uniform" />
+                    </Border>
+                    <StackPanel Margin="11,2,0,0" VerticalAlignment="Center">
+                        <TextBlock FontSize="14" FontWeight="Bold" Foreground="White">
+                            <Run Text="FRESH " /><Run Text="&amp;" Foreground="{StaticResource GoldBrush}" /><Run Text=" CARE" />
+                        </TextBlock>
+                        <TextBlock Text="GESTION PRESSING" FontSize="9" FontWeight="SemiBold" Foreground="#A8BAC7" Margin="0,2,0,0" />
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- Pied Sidebar : Utilisateur connecté + Déconnexion -->
+                <StackPanel DockPanel.Dock="Bottom">
+                    <Border BorderBrush="#244256" BorderThickness="0,1,0,0" Padding="4,14,4,8" Margin="0,10,0,0">
+                        <StackPanel Orientation="Horizontal">
+                            <Border Width="36" Height="36" CornerRadius="18" Background="#E7F1F8">
+                                <TextBlock x:Name="TxtAvatar" Text="J" FontSize="14" FontWeight="Bold"
+                                           Foreground="{StaticResource BlueBrush}"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
+                                <TextBlock x:Name="TxtRoleUtilisateur" Text="Administrateur" FontSize="12" FontWeight="Bold" Foreground="White" />
+                                <TextBlock x:Name="TxtNomUtilisateur" Text="Josiane BOUGUIA" FontSize="11" Foreground="#A8BAC7" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                    <Button x:Name="BtnDeconnexion" Content="↪  Déconnexion" Style="{StaticResource SidebarNavButton}"
+                            Click="BtnDeconnexion_Click" />
+                </StackPanel>
+
+                <!-- Menu de navigation (filtré selon le rôle) -->
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <TextBlock Text="ESPACE GESTION" FontSize="10" FontWeight="Bold" Foreground="#8197A7" Margin="10,0,0,8" />
+                        <Button x:Name="NavDashboard" Content="🏠   Dashboard" Style="{StaticResource SidebarNavButton}" Tag="Dashboard" Click="Nav_Click" />
+                        <Button x:Name="NavClients" Content="👥   Clients" Style="{StaticResource SidebarNavButton}" Tag="Clients" Click="Nav_Click" />
+                        <Button x:Name="NavAtelier" Content="📋   Tickets &amp; Atelier" Style="{StaticResource SidebarNavButton}" Tag="Atelier" Click="Nav_Click" />
+                        <Button x:Name="NavPhotoSearch" Content="📷   Recherche Photo IA" Style="{StaticResource SidebarNavButton}" Tag="PhotoSearch" Click="Nav_Click" />
+                        <Button x:Name="NavLivraisons" Content="🚚   Missions &amp; Livraisons" Style="{StaticResource SidebarNavButton}" Tag="Livraisons" Click="Nav_Click" />
+                        <Button x:Name="NavIncidents" Content="⚠️   Réclamations &amp; Incidents" Style="{StaticResource SidebarNavButton}" Tag="Incidents" Click="Nav_Click" />
+                        <Button x:Name="NavStocks" Content="📦   Machines &amp; Stocks" Style="{StaticResource SidebarNavButton}" Tag="Stocks" Click="Nav_Click" />
+                        <Button x:Name="NavTarifs" Content="💲   Grille tarifaire" Style="{StaticResource SidebarNavButton}" Tag="Tarifs" Click="Nav_Click" />
+                        <Button x:Name="NavFinances" Content="📊   Rapports Z &amp; Caisse" Style="{StaticResource SidebarNavButton}" Tag="Finances" Click="Nav_Click" />
+                        <Button x:Name="NavQrVerify" Content="🔍   Vérifier QR Code" Style="{StaticResource SidebarNavButton}" Tag="QrVerify" Click="Nav_Click" />
+                        <Button x:Name="NavEmployes" Content="🧑‍🤝‍🧑   Employés &amp; Rôles" Style="{StaticResource SidebarNavButton}" Tag="Employes" Click="Nav_Click" />
+                        <Button x:Name="NavAudit" Content="🕘   Journal d'audit" Style="{StaticResource SidebarNavButton}" Tag="Audit" Click="Nav_Click" />
+                    </StackPanel>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+
+        <!-- ===== ZONE PRINCIPALE DROITE ===== -->
+        <Grid Grid.Column="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="72" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!-- TOPBAR BLANCHE -->
+            <Border Grid.Row="0" Background="White" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1" Padding="32,0">
+                <DockPanel LastChildFill="False">
+                    <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center">
+                        <TextBlock Text="ESPACE PROFESSIONNEL · YAOUNDÉ" FontSize="10" FontWeight="Bold" Foreground="{StaticResource MutedBrush}" />
+                        <TextBlock x:Name="TxtTitrePage" Text="Vue d'ensemble — Fresh &amp; Care" FontSize="16" FontWeight="Bold" Foreground="{StaticResource NavyBrush}" Margin="0,2,0,0" />
+                    </StackPanel>
+
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <!-- Badge Licence -->
+                        <Border x:Name="BadgeLicence" Background="{StaticResource GoldSoftBrush}" BorderBrush="{StaticResource GoldBrush}"
+                                BorderThickness="1" CornerRadius="14" Padding="12,5" Margin="0,0,14,0" VerticalAlignment="Center">
+                            <TextBlock x:Name="TxtStatutLicence" Text="⏱ Mode essai : 10 min" FontSize="11" FontWeight="SemiBold" Foreground="#80652E" />
+                        </Border>
+
+                        <Button x:Name="BtnNouveauDepot" Content="＋  Nouveau dépôt" Style="{StaticResource PrimaryButton}" Click="BtnNouveauDepot_Click" />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
+            <!-- CONTENU CENTRAL (Les vues des 5 membres s'afficheront ici) -->
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="32,24,32,80">
+                <ContentControl x:Name="ZoneContenuPrincipal">
+                    <!-- Vue d'accueil par défaut en attendant DashboardView de Junior -->
+                    <StackPanel>
+                        <TextBlock Text="Vue d'ensemble" FontSize="26" FontWeight="Bold" Foreground="{StaticResource NavyBrush}" />
+                        <TextBlock Text="Suivez l'activité de votre pressing en un coup d'œil." FontSize="13" Foreground="{StaticResource MutedBrush}" Margin="0,4,0,20" />
+
+                        <!-- 4 CARTES KPI -->
+                        <UniformGrid Columns="4" Margin="0,0,0,20">
+                            <Border Style="{StaticResource FreshCard}" Margin="0,0,12,0">
+                                <StackPanel>
+                                    <TextBlock Text="Clients actifs" FontSize="11" Foreground="{StaticResource MutedBrush}" />
+                                    <TextBlock Text="0" FontSize="24" FontWeight="Bold" Foreground="{StaticResource NavyBrush}" Margin="0,6,0,2" />
+                                    <TextBlock Text="fiches enregistrées" FontSize="10" Foreground="{StaticResource MutedBrush}" />
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource FreshCard}" Margin="0,0,12,0">
+                                <StackPanel>
+                                    <TextBlock Text="Tickets en cours" FontSize="11" Foreground="{StaticResource MutedBrush}" />
+                                    <TextBlock Text="0" FontSize="24" FontWeight="Bold" Foreground="{StaticResource GoldBrush}" Margin="0,6,0,2" />
+                                    <TextBlock Text="commandes non retirées" FontSize="10" Foreground="{StaticResource MutedBrush}" />
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource FreshCard}" Margin="0,0,12,0">
+                                <StackPanel>
+                                    <TextBlock Text="Articles prêts" FontSize="11" Foreground="{StaticResource MutedBrush}" />
+                                    <TextBlock Text="0" FontSize="24" FontWeight="Bold" Foreground="{StaticResource GreenBrush}" Margin="0,6,0,2" />
+                                    <TextBlock Text="à remettre aux clients" FontSize="10" Foreground="{StaticResource MutedBrush}" />
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource FreshCard}">
+                                <StackPanel>
+                                    <TextBlock Text="Impayés clients" FontSize="11" Foreground="{StaticResource MutedBrush}" />
+                                    <TextBlock Text="0 FCFA" FontSize="22" FontWeight="Bold" Foreground="{StaticResource RedBrush}" Margin="0,6,0,2" />
+                                    <TextBlock Text="solde restant à recouvrer" FontSize="10" Foreground="{StaticResource MutedBrush}" />
+                                </StackPanel>
+                            </Border>
+                        </UniformGrid>
+
+                        <Border Style="{StaticResource FreshCard}">
+                            <StackPanel>
+                                <TextBlock Text="LE SOIN DU LINGE, AVEC RIGUEUR." FontSize="10" FontWeight="Bold" Foreground="{StaticResource BlueBrush}" />
+                                <TextBlock Text="Coquille WPF Fresh &amp; Care opérationnelle !" FontSize="18" FontWeight="Bold" Foreground="{StaticResource NavyBrush}" Margin="0,4,0,6" />
+                                <TextBlock Text="Les vues de Nadia (Clients/Dépôts), Dylan (Atelier/Qualité), Junior (Dashboard/Caisse/PDF-QR) et Dorcas (Livraisons/Webcam/Naya) se brancheront directement dans cette zone centrale."
+                                           TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ContentControl>
+            </ScrollViewer>
+
+            <!-- BOUTON FLOTTANT NAYA (BAS DROITE) -->
+            <Button x:Name="BtnNaya" Grid.Row="1" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                    Margin="0,0,26,22" Click="BtnNaya_Click" Cursor="Hand" BorderThickness="0" Background="Transparent">
+                <Border Background="{StaticResource NavyDeepBrush}" CornerRadius="24" Padding="14,9"
+                        BorderBrush="{StaticResource GoldBrush}" BorderThickness="1.5">
+                    <StackPanel Orientation="Horizontal">
+                        <Border Width="28" Height="28" CornerRadius="14" Background="{StaticResource GoldBrush}">
+                            <TextBlock Text="N" FontWeight="Bold" Foreground="{StaticResource NavyDeepBrush}"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <StackPanel Margin="10,0,4,0" VerticalAlignment="Center">
+                            <TextBlock Text="Naya · 🎙 Vocal IA" FontSize="12" FontWeight="Bold" Foreground="White" />
+                            <TextBlock Text="Besoin d'aide ?" FontSize="10" Foreground="#CBD5E1" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </Button>
+        </Grid>
     </Grid>
 </Window>
