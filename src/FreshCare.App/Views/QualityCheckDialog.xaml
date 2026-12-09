@@ -1,8 +1,8 @@
 <Window x:Class="FreshCare.App.Views.QualityCheckDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Contrôle qualité" Height="510" Width="560" MinHeight="480" MinWidth="520"
-        WindowStartupLocation="CenterOwner" ResizeMode="NoResize" Background="{StaticResource CanvasBrush}">
+        Title="Contrôle qualité" Icon="pack://application:,,,/Assets/FreshCare.ico" Height="500" Width="560" MinHeight="420" MinWidth="480"
+        WindowStartupLocation="CenterOwner" ResizeMode="CanResize" Background="{StaticResource CanvasBrush}">
     <Grid Margin="22">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" />

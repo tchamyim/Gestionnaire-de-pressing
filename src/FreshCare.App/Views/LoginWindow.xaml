@@ -2,9 +2,11 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Fresh &amp; Care — Connexion"
-        Height="600" Width="960"
+        Icon="pack://application:,,,/Assets/FreshCare.ico"
+        Height="580" Width="920"
+        MinHeight="480" MinWidth="740"
         WindowStartupLocation="CenterScreen"
-        ResizeMode="NoResize"
+        ResizeMode="CanResize"
         Background="White">
 
     <Grid>
@@ -34,11 +36,11 @@
                     <TextBlock FontSize="40" FontWeight="Bold" Foreground="White" LineHeight="46">
                         <Run Text="En toute" /><LineBreak /><Run Text="simplicité." Foreground="{StaticResource GoldBrush}" />
                     </TextBlock>
-                    <TextBlock Text="Un suivi clair, une base MySQL centrale partagée en temps réel et une traçabilité complète de l'accueil au retrait."
+                    <TextBlock Text="Un suivi clair, une synchronisation temps réel entre tous vos postes et une traçabilité complète de l'accueil au retrait."
                                Foreground="#E3EDF2" FontSize="13" TextWrapping="Wrap" Margin="0,14,0,20" />
                     <StackPanel Orientation="Horizontal">
                         <Border Background="#173F59" CornerRadius="14" Padding="12,5" Margin="0,0,10,0">
-                            <TextBlock Text="✦ Base MySQL Centrale" FontSize="11" Foreground="#E1EBEF" />
+                            <TextBlock Text="✦ Multi-postes synchronisé" FontSize="11" Foreground="#E1EBEF" />
                         </Border>
                         <Border Background="#173F59" CornerRadius="14" Padding="12,5">
                             <TextBlock Text="◷ Suivi temps réel" FontSize="11" Foreground="#E1EBEF" />
@@ -75,11 +77,11 @@
                 <Button x:Name="BtnConnexion" Content="Se connecter" Style="{StaticResource PrimaryButton}"
                         Height="42" IsDefault="True" Click="BtnConnexion_Click" />
 
-                <TextBlock Text="Premier démarrage : compte Admin par défaut → login 'admin' / mdp 'Admin123!'"
+                <TextBlock Text="Besoin d'accès ou mot de passe oublié ? Contactez le responsable de votre établissement."
                            FontSize="10.5" Foreground="{StaticResource MutedBrush}" Margin="0,16,0,0" TextWrapping="Wrap" />
             </StackPanel>
 
-            <TextBlock Text="© 2026 Fresh &amp; Care · Yaoundé · KEYCE Bachelor 2" FontSize="10"
+            <TextBlock Text="© 2026 Fresh &amp; Care · Yaoundé · Tous droits réservés" FontSize="10"
                        Foreground="{StaticResource MutedBrush}" VerticalAlignment="Bottom" HorizontalAlignment="Center" />
         </Grid>
     </Grid>

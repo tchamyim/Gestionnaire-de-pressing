@@ -1,10 +1,11 @@
 using FreshCare.Core.Modele;
+using FreshCare.Core.Modele.Articles;
 using FreshCare.Core.Modele.Interfaces;
 using MySqlConnector;
 
 namespace FreshCare.Infrastructure.Data;
 
-/// <summary>Persistance des commandes du flux atelier, avec nom client et paiements cumulés.</summary>
+/// <summary>Persistance complète des commandes + articles_commande, nom client et paiements cumulés.</summary>
 public sealed class CommandeRepositoryMySql(MySqlConnectionFactory factory) : IRepository<Commande>
 {
     private const string SelectCommande = """
@@ -19,23 +20,46 @@ public sealed class CommandeRepositoryMySql(MySqlConnectionFactory factory) : IR
         await using var conn = await factory.OuvrirConnexionAsync();
         await using var cmd = new MySqlCommand(SelectCommande + " WHERE c.id = @id LIMIT 1;", conn);
         cmd.Parameters.AddWithValue("@id", id);
-        await using var reader = await cmd.ExecuteReaderAsync();
-        return await reader.ReadAsync() ? Mapper(reader) : null;
+        Commande? commande = null;
+        await using (var reader = await cmd.ExecuteReaderAsync())
+        {
+            if (await reader.ReadAsync())
+                commande = Mapper(reader);
+        }
+
+        if (commande is not null)
+            commande.Articles = await ChargerArticlesAsync(conn, commande.Id);
+
+        return commande;
     }
 
     public async Task<List<Commande>> ListerToutAsync()
     {
         var liste = new List<Commande>();
         await using var conn = await factory.OuvrirConnexionAsync();
-        await using var cmd = new MySqlCommand(SelectCommande + " ORDER BY c.date_retrait_prevue, c.date_depot DESC;", conn);
-        await using var reader = await cmd.ExecuteReaderAsync();
-        while (await reader.ReadAsync()) liste.Add(Mapper(reader));
+        await using (var cmd = new MySqlCommand(SelectCommande + " ORDER BY c.date_retrait_prevue, c.date_depot DESC;", conn))
+        await using (var reader = await cmd.ExecuteReaderAsync())
+        {
+            while (await reader.ReadAsync())
+                liste.Add(Mapper(reader));
+        }
+
+        if (liste.Count > 0)
+        {
+            var parCommande = await ChargerTousLesArticlesAsync(conn);
+            foreach (var c in liste)
+            {
+                if (parCommande.TryGetValue(c.Id, out var arts))
+                    c.Articles = arts;
+            }
+        }
+
         return liste;
     }
 
     public async Task<int> AjouterAsync(Commande entite)
     {
-        const string sql = """
+        const string sqlCommande = """
             INSERT INTO commandes (numero, client_id, employe_createur_id, date_depot, date_retrait_prevue,
                 date_retrait_effectif, est_express, mode_restitution, frais_livraison, emplacement_cintre,
                 statut, taux_remise_applique, montant_total, signature_qr_hmac)
@@ -43,12 +67,83 @@ public sealed class CommandeRepositoryMySql(MySqlConnectionFactory factory) : IR
                 @cintre, @statut, @remise, @montant, @signature);
             SELECT LAST_INSERT_ID();
             """;
+
+        const string sqlArticle = """
+            INSERT INTO articles_commande (commande_id, categorie, code, designation, traitement, couleur, matiere,
+                quantite, poids_kg, prix_unitaire_ou_kg, coefficient_delicat, observations, montant_ligne)
+            VALUES (@cmdId, @cat, @code, @desig, @trait, @couleur, @matiere,
+                @qte, @poids, @prix, @coef, @obs, @montant);
+            SELECT LAST_INSERT_ID();
+            """;
+
         await using var conn = await factory.OuvrirConnexionAsync();
-        await using var cmd = new MySqlCommand(sql, conn);
-        AjouterParametres(cmd, entite);
-        var id = Convert.ToInt32(await cmd.ExecuteScalarAsync());
-        entite.Id = id;
-        return id;
+        await using var tx = await conn.BeginTransactionAsync();
+        try
+        {
+            int id;
+            await using (var cmd = new MySqlCommand(sqlCommande, conn, tx))
+            {
+                AjouterParametres(cmd, entite);
+                id = Convert.ToInt32(await cmd.ExecuteScalarAsync());
+                entite.Id = id;
+            }
+
+            foreach (var art in entite.Articles)
+            {
+                art.CommandeId = id;
+                await using var cmdArt = new MySqlCommand(sqlArticle, conn, tx);
+                cmdArt.Parameters.AddWithValue("@cmdId", id);
+                cmdArt.Parameters.AddWithValue("@cat", art.Categorie.ToString().ToUpperInvariant());
+                cmdArt.Parameters.AddWithValue("@code", art.Code);
+                cmdArt.Parameters.AddWithValue("@desig", art.Designation);
+                cmdArt.Parameters.AddWithValue("@trait", TraitementVersSql(art.Traitement));
+                cmdArt.Parameters.AddWithValue("@couleur", (object?)art.Couleur ?? DBNull.Value);
+
+                switch (art)
+                {
+                    case TextileDelicat del:
+                        cmdArt.Parameters.AddWithValue("@matiere", del.Matiere);
+                        cmdArt.Parameters.AddWithValue("@qte", del.Quantite);
+                        cmdArt.Parameters.AddWithValue("@poids", 0m);
+                        cmdArt.Parameters.AddWithValue("@prix", del.PrixBase);
+                        cmdArt.Parameters.AddWithValue("@coef", del.CoefficientDelicat);
+                        break;
+                    case LingeMaison maison:
+                        cmdArt.Parameters.AddWithValue("@matiere", DBNull.Value);
+                        cmdArt.Parameters.AddWithValue("@qte", 1);
+                        cmdArt.Parameters.AddWithValue("@poids", maison.PoidsKg);
+                        cmdArt.Parameters.AddWithValue("@prix", maison.PrixAuKg);
+                        cmdArt.Parameters.AddWithValue("@coef", 1.00m);
+                        break;
+                    case VetementCourant courant:
+                        cmdArt.Parameters.AddWithValue("@matiere", DBNull.Value);
+                        cmdArt.Parameters.AddWithValue("@qte", courant.Quantite);
+                        cmdArt.Parameters.AddWithValue("@poids", 0m);
+                        cmdArt.Parameters.AddWithValue("@prix", courant.PrixUnitaire);
+                        cmdArt.Parameters.AddWithValue("@coef", 1.00m);
+                        break;
+                    default:
+                        cmdArt.Parameters.AddWithValue("@matiere", DBNull.Value);
+                        cmdArt.Parameters.AddWithValue("@qte", 1);
+                        cmdArt.Parameters.AddWithValue("@poids", 0m);
+                        cmdArt.Parameters.AddWithValue("@prix", art.CalculerMontant());
+                        cmdArt.Parameters.AddWithValue("@coef", 1.00m);
+                        break;
+                }
+
+                cmdArt.Parameters.AddWithValue("@obs", (object?)art.Observations ?? DBNull.Value);
+                cmdArt.Parameters.AddWithValue("@montant", art.CalculerMontant());
+                art.Id = Convert.ToInt32(await cmdArt.ExecuteScalarAsync());
+            }
+
+            await tx.CommitAsync();
+            return id;
+        }
+        catch
+        {
+            await tx.RollbackAsync();
+            throw;
+        }
     }
 
     public async Task MettreAJourAsync(Commande entite)
@@ -81,6 +176,95 @@ public sealed class CommandeRepositoryMySql(MySqlConnectionFactory factory) : IR
         await cmd.ExecuteNonQueryAsync();
     }
 
+    private static async Task<List<ArticlePressing>> ChargerArticlesAsync(MySqlConnection conn, int commandeId)
+    {
+        var liste = new List<ArticlePressing>();
+        await using var cmd = new MySqlCommand("SELECT * FROM articles_commande WHERE commande_id = @id ORDER BY id;", conn);
+        cmd.Parameters.AddWithValue("@id", commandeId);
+        await using var r = await cmd.ExecuteReaderAsync();
+        while (await r.ReadAsync())
+            liste.Add(MapperArticle(r));
+        return liste;
+    }
+
+    private static async Task<Dictionary<int, List<ArticlePressing>>> ChargerTousLesArticlesAsync(MySqlConnection conn)
+    {
+        var map = new Dictionary<int, List<ArticlePressing>>();
+        await using var cmd = new MySqlCommand("SELECT * FROM articles_commande ORDER BY commande_id, id;", conn);
+        await using var r = await cmd.ExecuteReaderAsync();
+        while (await r.ReadAsync())
+        {
+            var art = MapperArticle(r);
+            if (!map.TryGetValue(art.CommandeId, out var list))
+            {
+                list = [];
+                map[art.CommandeId] = list;
+            }
+            list.Add(art);
+        }
+        return map;
+    }
+
+    private static ArticlePressing MapperArticle(MySqlDataReader r)
+    {
+        var cat = r.GetString("categorie");
+        var id = r.GetInt32("id");
+        var commandeId = r.GetInt32("commande_id");
+        var code = r.GetString("code");
+        var designation = r.GetString("designation");
+        var traitement = ParseSql<TypeTraitement>(r.GetString("traitement"));
+        var couleur = r.IsDBNull(r.GetOrdinal("couleur")) ? null : r.GetString("couleur");
+        var observations = r.IsDBNull(r.GetOrdinal("observations")) ? null : r.GetString("observations");
+        var prix = Math.Max(1m, r.GetDecimal("prix_unitaire_ou_kg"));
+
+        if (cat == "DELICAT")
+        {
+            return new TextileDelicat
+            {
+                Id = id,
+                CommandeId = commandeId,
+                Code = code,
+                Designation = designation,
+                Traitement = traitement,
+                Couleur = couleur,
+                Observations = observations,
+                Quantite = Math.Max(1, r.GetInt32("quantite")),
+                PrixBase = prix,
+                CoefficientDelicat = Math.Max(0.1m, r.GetDecimal("coefficient_delicat")),
+                Matiere = r.IsDBNull(r.GetOrdinal("matiere")) ? "Textile délicat" : r.GetString("matiere")
+            };
+        }
+
+        if (cat == "MAISON")
+        {
+            return new LingeMaison
+            {
+                Id = id,
+                CommandeId = commandeId,
+                Code = code,
+                Designation = designation,
+                Traitement = traitement,
+                Couleur = couleur,
+                Observations = observations,
+                PoidsKg = Math.Max(0.1m, r.GetDecimal("poids_kg")),
+                PrixAuKg = prix
+            };
+        }
+
+        return new VetementCourant
+        {
+            Id = id,
+            CommandeId = commandeId,
+            Code = code,
+            Designation = designation,
+            Traitement = traitement,
+            Couleur = couleur,
+            Observations = observations,
+            Quantite = Math.Max(1, r.GetInt32("quantite")),
+            PrixUnitaire = prix
+        };
+    }
+
     private static void AjouterParametres(MySqlCommand cmd, Commande c)
     {
         cmd.Parameters.AddWithValue("@numero", c.Numero);
@@ -103,21 +287,38 @@ public sealed class CommandeRepositoryMySql(MySqlConnectionFactory factory) : IR
     {
         var commande = new Commande
         {
-            Id = r.GetInt32("id"), Numero = r.GetString("numero"), ClientId = r.GetInt32("client_id"),
-            EmployeCreateurId = r.GetInt32("employe_createur_id"), DateDepot = r.GetDateTime("date_depot"),
+            Id = r.GetInt32("id"),
+            Numero = r.GetString("numero"),
+            ClientId = r.GetInt32("client_id"),
+            EmployeCreateurId = r.GetInt32("employe_createur_id"),
+            DateDepot = r.GetDateTime("date_depot"),
             DateRetraitPrevue = r.GetDateTime("date_retrait_prevue"),
             DateRetraitEffective = r.IsDBNull(r.GetOrdinal("date_retrait_effectif")) ? null : r.GetDateTime("date_retrait_effectif"),
             EstExpress = r.GetBoolean("est_express"),
             ModeRestitution = r.GetString("mode_restitution") == "LIVRAISON" ? ModeRestitution.Livraison : ModeRestitution.Comptoir,
-            FraisLivraison = r.GetDecimal("frais_livraison"), TauxRemiseApplique = r.GetDecimal("taux_remise_applique"),
-            MontantTotal = r.GetDecimal("montant_total"), SignatureQrHmac = r.GetString("signature_qr_hmac"),
+            FraisLivraison = r.GetDecimal("frais_livraison"),
+            TauxRemiseApplique = r.GetDecimal("taux_remise_applique"),
+            MontantTotal = r.GetDecimal("montant_total"),
+            SignatureQrHmac = r.GetString("signature_qr_hmac"),
             NomClient = r.IsDBNull(r.GetOrdinal("nom_client")) ? string.Empty : r.GetString("nom_client")
         };
-        commande.RestaurerDonneesPersistantes(ParseSql<StatutCommande>(r.GetString("statut")),
+        commande.RestaurerDonneesPersistantes(
+            ParseSql<StatutCommande>(r.GetString("statut")),
             r.IsDBNull(r.GetOrdinal("emplacement_cintre")) ? null : r.GetString("emplacement_cintre"),
             r.GetDecimal("montant_paye"));
         return commande;
     }
+
+    private static string TraitementVersSql(TypeTraitement traitement) => traitement switch
+    {
+        TypeTraitement.LavageSimple => "LAVAGE_SIMPLE",
+        TypeTraitement.LavageRepassage => "LAVAGE_REPASSAGE",
+        TypeTraitement.NettoyageASec => "NETTOYAGE_A_SEC",
+        TypeTraitement.Blanchiment => "BLANCHIMENT",
+        TypeTraitement.RepassageSeul => "REPASSAGE_SEUL",
+        TypeTraitement.DetachageSpecial => "DETACHAGE_SPECIAL",
+        _ => "LAVAGE_REPASSAGE"
+    };
 
     private static string ToSql(StatutCommande statut) => statut switch
     {

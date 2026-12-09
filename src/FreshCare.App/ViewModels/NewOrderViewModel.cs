@@ -29,6 +29,16 @@ public sealed class NewOrderViewModel : ObservableObject
     private readonly ClientService _clientService;
     private readonly TarifService _tarifService;
     private readonly PressingService _pressingService;
+    private readonly int _employeActifId;
+    private readonly CaisseService? _caisseService;
+    private readonly Core.Modele.Interfaces.IPhotoArticleIndexeur? _photoIndexeur;
+    private readonly Core.Modele.Interfaces.IServicePdfQr? _pdfService;
+    private readonly Core.Modele.Interfaces.INotificateurEmail? _emailService;
+    private readonly Func<int, Task<bool>>? _ouvrirEncaissement;
+    private byte[]? _bytesPhotoTemp;
+    private string? _cheminDernierPdf;
+    private int _derniereCommandeId;
+    private string? _statutEmailDernierDepot;
 
     private Client? _clientSelectionne;
     private TarifReference? _tarifSelectionne;
@@ -63,15 +73,69 @@ public sealed class NewOrderViewModel : ObservableObject
     public NewOrderViewModel(
         ClientService clientService,
         TarifService tarifService,
-        PressingService pressingService)
+        PressingService pressingService,
+        int? employeActifId = null,
+        CaisseService? caisseService = null,
+        Core.Modele.Interfaces.IPhotoArticleIndexeur? photoIndexeur = null,
+        Core.Modele.Interfaces.IServicePdfQr? pdfService = null,
+        Core.Modele.Interfaces.INotificateurEmail? emailService = null,
+        Func<int, Task<bool>>? ouvrirEncaissement = null)
     {
         _clientService = clientService;
         _tarifService = tarifService;
         _pressingService = pressingService;
+        _employeActifId = employeActifId ?? DemoAppContext.Instance.EmployeActifId;
+        _caisseService = caisseService;
+        _photoIndexeur = photoIndexeur;
+        _pdfService = pdfService;
+        _emailService = emailService;
+        _ouvrirEncaissement = ouvrirEncaissement;
 
         AjouterArticleCommand = new RelayCommand(_ => AjouterArticleAuPanier());
         RetirerArticleCommand = new RelayCommand(p => RetirerArticleDuPanier(p as PanierArticleRow));
         EnregistrerDepotCommand = new AsyncRelayCommand(_ => EnregistrerDepotAsync());
+        OuvrirDernierPdfCommand = new RelayCommand(_ => OuvrirDernierPdf(), _ => !string.IsNullOrWhiteSpace(CheminDernierPdf));
+        EncaisserDerniereCommandeCommand = new AsyncRelayCommand(_ => EncaisserDerniereCommandeAsync(), _ => DerniereCommandeId > 0 && _ouvrirEncaissement is not null);
+    }
+
+    public RelayCommand OuvrirDernierPdfCommand { get; }
+    public AsyncRelayCommand EncaisserDerniereCommandeCommand { get; }
+
+    public string? CheminDernierPdf
+    {
+        get => _cheminDernierPdf;
+        private set => SetProperty(ref _cheminDernierPdf, value);
+    }
+
+    public int DerniereCommandeId
+    {
+        get => _derniereCommandeId;
+        private set => SetProperty(ref _derniereCommandeId, value);
+    }
+
+    public string? StatutEmailDernierDepot
+    {
+        get => _statutEmailDernierDepot;
+        private set => SetProperty(ref _statutEmailDernierDepot, value);
+    }
+
+    private void OuvrirDernierPdf()
+    {
+        if (string.IsNullOrWhiteSpace(CheminDernierPdf) || !System.IO.File.Exists(CheminDernierPdf)) return;
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(CheminDernierPdf) { UseShellExecute = true });
+    }
+
+    private async Task EncaisserDerniereCommandeAsync()
+    {
+        if (DerniereCommandeId <= 0 || _ouvrirEncaissement is null) return;
+        await _ouvrirEncaissement(DerniereCommandeId);
+    }
+
+    public void DefinirPhotoCapturee(string cheminFichier, byte[] imageJpeg)
+    {
+        CheminPhotoTemp = cheminFichier;
+        _bytesPhotoTemp = imageJpeg;
+        DefinirMessage($"Photo capturée et prête pour l'indexation IA : {System.IO.Path.GetFileName(cheminFichier)}", false);
     }
 
     public ObservableCollection<Client> Clients { get; } = [];
@@ -418,16 +482,77 @@ public sealed class NewOrderViewModel : ObservableObject
                 EstExpress,
                 ModeRestitution,
                 EstModeLivraison ? frais : 0m,
-                DemoAppContext.Instance.EmployeActifId,
+                _employeActifId,
                 acompte);
 
-            DernierResumeTicket = commande.GenererResumeTexte();
-            DefinirMessage($"Dépôt {commande.Numero} enregistré ! Total : {commande.MontantTotal:N0} FCFA.", false);
+            var paiementsInitial = new List<Paiement>();
+            if (acompte > 0m && _caisseService is not null)
+            {
+                var p = await _caisseService.EnregistrerPaiementAsync(commande.Id, acompte, ModePaiement.Especes, _employeActifId);
+                paiementsInitial.Add(p);
+            }
+
+            string infoPhoto = string.Empty;
+            if (_photoIndexeur is not null && !string.IsNullOrWhiteSpace(CheminPhotoTemp) && commande.Articles.Count > 0)
+            {
+                try
+                {
+                    var bytes = _bytesPhotoTemp ?? (System.IO.File.Exists(CheminPhotoTemp) ? await System.IO.File.ReadAllBytesAsync(CheminPhotoTemp) : null);
+                    if (bytes is { Length: > 0 } && commande.Articles[0].Id > 0)
+                    {
+                        await _photoIndexeur.IndexerAsync(commande.Articles[0].Id, bytes, CheminPhotoTemp);
+                        infoPhoto = " · Photo indexée IA";
+                    }
+                }
+                catch
+                {
+                    infoPhoto = " · (Photo non indexée)";
+                }
+            }
+
+            // Génération automatique du ticket / facture PDF professionnel avec QR Code HMAC-SHA256 + envoi e-mail pro
+            DerniereCommandeId = commande.Id;
+            CheminDernierPdf = null;
+            StatutEmailDernierDepot = null;
+            if (_pdfService is not null)
+            {
+                try
+                {
+                    var pdfBytes = await _pdfService.GenererFacturePdfAsync(commande, ClientSelectionne, paiementsInitial);
+                    var dossierDocs = System.IO.Path.Combine(
+                        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                        "FreshCare", "Documents");
+                    System.IO.Directory.CreateDirectory(dossierDocs);
+                    var cheminPdf = System.IO.Path.Combine(dossierDocs, $"Facture_{commande.Numero}.pdf");
+                    await System.IO.File.WriteAllBytesAsync(cheminPdf, pdfBytes);
+                    CheminDernierPdf = cheminPdf;
+
+                    if (_emailService is not null && !string.IsNullOrWhiteSpace(ClientSelectionne.Email))
+                    {
+                        var resMail = await _emailService.EnvoyerFactureAsync(ClientSelectionne, commande, pdfBytes);
+                        StatutEmailDernierDepot = resMail.Succes
+                            ? $"Copie PDF envoyée par e-mail à {ClientSelectionne.Email}."
+                            : $"Facture PDF prête · E-mail non envoyé ({resMail.Message}).";
+                    }
+                    else
+                    {
+                        StatutEmailDernierDepot = "Facture PDF sécurisée (QR HMAC) prête à ouvrir / imprimer.";
+                    }
+                }
+                catch (Exception exPdf)
+                {
+                    StatutEmailDernierDepot = $"Dépôt enregistré, mais génération PDF impossible : {exPdf.Message}";
+                }
+            }
+
+            DernierResumeTicket = $"Ticket {commande.Numero} — {ClientSelectionne.ObtenirNomComplet()} · {commande.Articles.Count} article(s) · Total : {commande.MontantTotal:N0} FCFA · Reste à payer : {commande.ResteAPayer:N0} FCFA · Retrait prévu : {commande.DateRetraitPrevue:dd/MM/yyyy HH:mm}";
+            DefinirMessage($"Dépôt {commande.Numero} enregistré ! Total : {commande.MontantTotal:N0} FCFA{infoPhoto}", false);
 
             Panier.Clear();
             AcompteTexte = "0";
             FraisLivraisonTexte = "0";
             CheminPhotoTemp = null;
+            _bytesPhotoTemp = null;
             RecalculerTotaux();
         }
         catch (Exception ex)

@@ -14,15 +14,57 @@ public partial class NewOrderView : UserControl
 {
     public NewOrderViewModel ViewModel { get; }
 
-    public NewOrderView()
+    public NewOrderView() : this(new NewOrderViewModel(
+        DemoAppContext.Instance.ClientService,
+        DemoAppContext.Instance.TarifService,
+        DemoAppContext.Instance.PressingService))
+    {
+    }
+
+    public NewOrderView(NewOrderViewModel viewModel)
     {
         InitializeComponent();
-        ViewModel = new NewOrderViewModel(
-            DemoAppContext.Instance.ClientService,
-            DemoAppContext.Instance.TarifService,
-            DemoAppContext.Instance.PressingService);
+        ViewModel = viewModel;
         DataContext = ViewModel;
-        Loaded += async (_, _) => await ViewModel.InitialiserAsync();
+        Loaded += async (_, _) =>
+        {
+            try { await ViewModel.InitialiserAsync(); }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Erreur lors du chargement du formulaire de dépôt : {ex.Message}",
+                    "Fresh & Care", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        };
+    }
+
+    private void BtnWebcam_Click(object sender, RoutedEventArgs e)
+    {
+        var dossier = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "FreshCare", "photos");
+        Directory.CreateDirectory(dossier);
+
+        var control = new Controls.WebcamCaptureControl { StorageDirectory = dossier };
+        var fenetre = new Window
+        {
+            Title = "Capture Photo Webcam — Fresh & Care",
+            Width = 440,
+            Height = 460,
+            MinWidth = 380,
+            MinHeight = 400,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Owner = Window.GetWindow(this),
+            Content = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = control }
+        };
+
+        control.PhotoCaptured += (_, capture) =>
+        {
+            ViewModel.DefinirPhotoCapturee(capture.Resultat.CheminFichier, capture.Resultat.ImageJpeg);
+            TxtPhotoStatut.Text = $"Photo capturée : {Path.GetFileName(capture.Resultat.CheminFichier)} (prête pour l'indexation IA)";
+            fenetre.Close();
+        };
+
+        fenetre.ShowDialog();
     }
 
     private void BtnJoindrePhoto_Click(object sender, RoutedEventArgs e)
@@ -35,8 +77,9 @@ public partial class NewOrderView : UserControl
 
         if (dialog.ShowDialog() == true)
         {
-            ViewModel.CheminPhotoTemp = dialog.FileName;
-            TxtPhotoStatut.Text = $"Photo jointe : {Path.GetFileName(dialog.FileName)}";
+            var bytes = File.ReadAllBytes(dialog.FileName);
+            ViewModel.DefinirPhotoCapturee(dialog.FileName, bytes);
+            TxtPhotoStatut.Text = $"Photo jointe : {Path.GetFileName(dialog.FileName)} (prête pour l'indexation IA)";
         }
     }
 }

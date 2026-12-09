@@ -11,6 +11,7 @@ public partial class MainWindow : Window
 {
     private Employe? _employeConnecte;
     private FreshCareAppServices? _services;
+    private Core.Services.ForfaitLicence _forfaitActif = Core.Services.ForfaitLicence.Essai;
     private object? _vueAccueilParDefaut;
     private Window? _fenetreNaya;
 
@@ -22,18 +23,23 @@ public partial class MainWindow : Window
 
     /// <summary>
     /// Configure la fenêtre avec l'employé connecté, branche tous les 5 modules
-    /// et filtre la Sidebar selon son rôle (RBAC).
+    /// et filtre la Sidebar selon son rôle (RBAC) et son forfait de licence (Starter / Pro / Entreprise).
     /// </summary>
-    public void InitialiserSession(Employe employe, string texteLicence, FreshCareAppServices services)
+    public void InitialiserSession(
+        Employe employe,
+        string texteLicence,
+        FreshCareAppServices services,
+        Core.Services.ForfaitLicence forfaitActif = Core.Services.ForfaitLicence.Essai)
     {
         _employeConnecte = employe;
         _services = services;
+        _forfaitActif = forfaitActif;
         _vueAccueilParDefaut ??= ZoneContenuPrincipal.Content;
 
         TxtNomUtilisateur.Text = employe.ObtenirNomComplet();
         TxtRoleUtilisateur.Text = employe.Role.ToString();
         TxtAvatar.Text = employe.Prenom[..1].ToUpperInvariant();
-        TxtStatutLicence.Text = texteLicence;
+        TxtStatutLicence.Text = $"[{forfaitActif}] {texteLicence}";
         AppliquerPermissionsRole(employe.Role);
 
         // Ouvrir le vrai Dashboard LINQ (Module 4 — Junior) si autorisé, sinon l'Atelier ou les Livraisons
@@ -64,6 +70,7 @@ public partial class MainWindow : Window
         NavQrVerify.Visibility = (estAdmin || estReception || estLivreur) ? Visibility.Visible : Visibility.Collapsed;
         NavEmployes.Visibility = estAdmin ? Visibility.Visible : Visibility.Collapsed;
         NavAudit.Visibility = estAdmin ? Visibility.Visible : Visibility.Collapsed;
+        NavParametres.Visibility = Visibility.Visible;
         BtnNouveauDepot.Visibility = (estAdmin || estReception) ? Visibility.Visible : Visibility.Collapsed;
     }
 
@@ -73,9 +80,29 @@ public partial class MainWindow : Window
         AfficherModule(page, btn.Content.ToString()?.Trim() ?? page);
     }
 
+    private bool VerifierAccesForfait(string codeModule, string nomModule)
+    {
+        if (Core.Services.LicenceB2BHelper.AutoriseModule(_forfaitActif, codeModule))
+            return true;
+
+        var rep = MessageBox.Show(
+            $"Le module « {nomModule} » n'est pas inclus dans votre forfait actuel ({_forfaitActif}).\n\n" +
+            "Passez au forfait Pro ou Entreprise pour débloquer Recherche Photo IA, Missions & Livraisons, Machines & Stocks et l'Assistante Vocale Naya.\n\n" +
+            "Voulez-vous ouvrir le Portail Commercial Fresh & Care pour mettre à niveau votre licence ?",
+            "Forfait supérieur requis — Fresh & Care",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Information);
+
+        if (rep == MessageBoxResult.Yes)
+            PortailCommercialHelper.OuvrirPortail("tarifs");
+
+        return false;
+    }
+
     private void AfficherModule(string page, string titre)
     {
         if (_services is null || _employeConnecte is null) return;
+        if (!VerifierAccesForfait(page, titre)) return;
         TxtTitrePage.Text = $"{titre} — Fresh & Care";
 
         try
@@ -94,14 +121,10 @@ public partial class MainWindow : Window
                     break;
                 }
                 case "Clients":
-                {
-                    var vm = new ClientsViewModel(_services.ClientService);
-                    ZoneContenuPrincipal.Content = new ClientsView { DataContext = vm };
-                    _ = vm.ChargerClientsAsync();
+                    ZoneContenuPrincipal.Content = new ClientsView(_services.ClientService);
                     break;
-                }
                 case "Atelier":
-                    ZoneContenuPrincipal.Content = new OrdersAtelierView(_services.AtelierService, _employeConnecte);
+                    ZoneContenuPrincipal.Content = new OrdersAtelierView(_services.AtelierService, _employeConnecte, OuvrirEncaissementAsync);
                     break;
                 case "PhotoSearch":
                 {
@@ -121,21 +144,14 @@ public partial class MainWindow : Window
                     break;
                 }
                 case "Incidents":
-                    ZoneContenuPrincipal.Content = new IncidentsView(_services.IncidentService, _employeConnecte);
+                    ZoneContenuPrincipal.Content = new IncidentsView(_services.IncidentService, _employeConnecte, _services.RepoCommandes);
                     break;
                 case "Stocks":
                     ZoneContenuPrincipal.Content = new InventoryMachinesView(_services.RessourcesService, _employeConnecte);
                     break;
                 case "Tarifs":
-                {
-                    var vm = new TariffsViewModel(_services.TarifService)
-                    {
-                        EstAdmin = _employeConnecte.Role == RoleEmploye.Admin
-                    };
-                    ZoneContenuPrincipal.Content = new TariffsView { DataContext = vm };
-                    _ = vm.ChargerTarifsAsync();
+                    ZoneContenuPrincipal.Content = new TariffsView(_services.TarifService, _employeConnecte.Role == RoleEmploye.Admin);
                     break;
-                }
                 case "Finances":
                 {
                     var vm = new FinanceZViewModel(_services.CaisseService, _services.ServicePdfQr);
@@ -154,6 +170,9 @@ public partial class MainWindow : Window
                     break;
                 case "Audit":
                     ZoneContenuPrincipal.Content = new AuditView(_services.AuditService);
+                    break;
+                case "Parametres":
+                    ZoneContenuPrincipal.Content = new SettingsView(_services.LicenceService, _employeConnecte.Role == RoleEmploye.Admin);
                     break;
                 default:
                     ZoneContenuPrincipal.Content = _vueAccueilParDefaut;
@@ -193,14 +212,20 @@ public partial class MainWindow : Window
         var vm = new NewOrderViewModel(
             _services.ClientService,
             _services.TarifService,
-            _services.PressingService);
-        ZoneContenuPrincipal.Content = new NewOrderView { DataContext = vm };
-        _ = vm.InitialiserAsync();
+            _services.PressingService,
+            _employeConnecte.Id,
+            _services.CaisseService,
+            _services.PhotoArticleIndexeur,
+            _services.ServicePdfQr,
+            _services.NotificateurEmail,
+            OuvrirEncaissementAsync);
+        ZoneContenuPrincipal.Content = new NewOrderView(vm);
     }
 
     private void BtnNaya_Click(object sender, RoutedEventArgs e)
     {
         if (_services is null || _employeConnecte is null) return;
+        if (!VerifierAccesForfait("Naya", "Assistante Vocale IA Naya")) return;
 
         if (_fenetreNaya is { IsLoaded: true })
         {

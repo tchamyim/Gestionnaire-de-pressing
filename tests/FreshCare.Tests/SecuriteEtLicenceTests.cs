@@ -118,4 +118,51 @@ public class SecuriteEtLicenceTests
         Assert.False(etatAvant.EstEssai);
         Assert.False(etatApres.EstAutorise);
     }
+
+    [Fact]
+    public async Task LicenceB2B_Signee_EstValidee_MaisAltereeOuReutiliseeParAutreEntrepriseEstRefusee()
+    {
+        var maintenant = new DateTime(2026, 12, 8, 12, 0, 0);
+        var cleSignee = LicenceB2BHelper.GenererCertificatSigne("Fresh & Care Yaounde", "M012600009999F", 5, maintenant.AddDays(365));
+
+        Assert.True(cleSignee.Length <= 64);
+        Assert.True(LicenceB2BHelper.EssayerVerifierCertificat(cleSignee, out var cert));
+        Assert.Equal(5, cert!.MaxPostes);
+
+        // Falsification du nombre de postes (5 -> 99) : rejetée immédiatement
+        var cleFalsifiee = cleSignee.Replace("|5|", "|99|");
+        Assert.False(LicenceB2BHelper.EssayerVerifierCertificat(cleFalsifiee, out _));
+
+        // Activation sur Entreprise 1 OK, mais réutilisation sur Entreprise 2 refusée !
+        var repoLic = new RepositoryMemoire<Licence>(l => l.Id, (l, id) => l.Id = id);
+        var audit = new AuditService(new RepositoryMemoire<JournalAudit>(a => (int)a.Id, (_, _) => { }));
+        var service = new LicenceService(repoLic, audit, () => Task.FromResult(maintenant));
+
+        await service.ActiverCleAsync(cleSignee, "POSTE-ENTREPRISE-1");
+        await Assert.ThrowsAsync<CleLicenceInvalideException>(() => service.ActiverCleAsync(cleSignee, "POSTE-ENTREPRISE-2"));
+    }
+
+    [Fact]
+    public void Forfaits_StarterBloqueModulesAvances_ProEtEntrepriseDebloquentTout()
+    {
+        var cleStarter = LicenceB2BHelper.GenererCertificatSigne("Pressing Lite", "M0126000111A", 2, DateTime.Today.AddDays(365), ForfaitLicence.Starter);
+        var clePro = LicenceB2BHelper.GenererCertificatSigne("Pressing Pro", "M0126000222B", 5, DateTime.Today.AddDays(365), ForfaitLicence.Pro);
+
+        Assert.Equal(ForfaitLicence.Starter, LicenceB2BHelper.DeterminerForfait(cleStarter, estEssai: false));
+        Assert.Equal(ForfaitLicence.Pro, LicenceB2BHelper.DeterminerForfait(clePro, estEssai: false));
+
+        // Starter autorise Clients/Atelier/Caisse mais refuse PhotoSearch, Livraisons, Stocks et Naya
+        Assert.True(LicenceB2BHelper.AutoriseModule(ForfaitLicence.Starter, "Clients"));
+        Assert.True(LicenceB2BHelper.AutoriseModule(ForfaitLicence.Starter, "Atelier"));
+        Assert.False(LicenceB2BHelper.AutoriseModule(ForfaitLicence.Starter, "PhotoSearch"));
+        Assert.False(LicenceB2BHelper.AutoriseModule(ForfaitLicence.Starter, "Livraisons"));
+        Assert.False(LicenceB2BHelper.AutoriseModule(ForfaitLicence.Starter, "Stocks"));
+        Assert.False(LicenceB2BHelper.AutoriseModule(ForfaitLicence.Starter, "Naya"));
+
+        // Pro débloque tout
+        Assert.True(LicenceB2BHelper.AutoriseModule(ForfaitLicence.Pro, "PhotoSearch"));
+        Assert.True(LicenceB2BHelper.AutoriseModule(ForfaitLicence.Pro, "Livraisons"));
+        Assert.True(LicenceB2BHelper.AutoriseModule(ForfaitLicence.Pro, "Stocks"));
+        Assert.True(LicenceB2BHelper.AutoriseModule(ForfaitLicence.Pro, "Naya"));
+    }
 }

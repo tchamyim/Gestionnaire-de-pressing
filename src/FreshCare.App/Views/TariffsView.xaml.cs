@@ -1,6 +1,7 @@
 using System.Windows.Controls;
 using FreshCare.App.Services;
 using FreshCare.App.ViewModels;
+using FreshCare.Core.Services;
 
 namespace FreshCare.App.Views;
 
@@ -11,15 +12,26 @@ public partial class TariffsView : UserControl
 {
     public TariffsViewModel ViewModel { get; }
 
-    public TariffsView()
+    public TariffsView() : this(DemoAppContext.Instance.TarifService, estAdmin: true)
+    {
+    }
+
+    public TariffsView(TarifService tarifService, bool estAdmin)
     {
         InitializeComponent();
-        ViewModel = new TariffsViewModel(DemoAppContext.Instance.TarifService);
+        ViewModel = new TariffsViewModel(tarifService) { EstAdmin = estAdmin };
         DataContext = ViewModel;
         Loaded += async (_, _) =>
         {
-            ViewModel.NotifierChangementRole();
-            await ViewModel.ChargerTarifsAsync();
+            try
+            {
+                ViewModel.NotifierChangementRole();
+                await ViewModel.ChargerTarifsAsync();
+            }
+            catch (Exception ex)
+            {
+                ViewModel.MessageInfo = $"Erreur lors du chargement des tarifs : {ex.Message}";
+            }
         };
     }
 }

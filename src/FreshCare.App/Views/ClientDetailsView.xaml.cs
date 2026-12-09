@@ -3,6 +3,8 @@ using System.Windows.Controls;
 using FreshCare.App.Services;
 using FreshCare.Core.Modele.Clients;
 
+using FreshCare.Core.Services;
+
 namespace FreshCare.App.Views;
 
 /// <summary>
@@ -11,14 +13,20 @@ namespace FreshCare.App.Views;
 public partial class ClientDetailsView : UserControl
 {
     private readonly Client _client;
+    private readonly ClientService _clientService;
 
     public event Action? RetourDemande;
 
-    public ClientDetailsView(Client client)
+    public ClientDetailsView(Client client, ClientService? clientService = null)
     {
         InitializeComponent();
         _client = client;
-        Loaded += async (_, _) => await ChargerFicheAsync();
+        _clientService = clientService ?? DemoAppContext.Instance.ClientService;
+        Loaded += async (_, _) =>
+        {
+            try { await ChargerFicheAsync(); }
+            catch (Exception ex) { MessageBox.Show($"Erreur lors du chargement de la fiche client : {ex.Message}", "Fresh & Care", MessageBoxButton.OK, MessageBoxImage.Warning); }
+        };
     }
 
     private async Task ChargerFicheAsync()
@@ -39,7 +47,7 @@ public partial class ClientDetailsView : UserControl
             _ => "-"
         };
 
-        var svc = DemoAppContext.Instance.ClientService;
+        var svc = _clientService;
         var historique = await svc.ObtenirHistoriqueCommandesAsync(_client.Id);
         var depense = await svc.CalculerTotalDepenseAsync(_client.Id);
         var impaye = await svc.CalculerEncoursClientAsync(_client.Id);

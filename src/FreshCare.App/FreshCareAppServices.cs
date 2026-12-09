@@ -63,6 +63,7 @@ public sealed class FreshCareAppServices : IDisposable
     public LivraisonService LivraisonService { get; }
     public ILivraisonViewDataProvider LivraisonViewData { get; }
     public IServiceVision ServiceVision { get; }
+    public IPhotoArticleIndexeur PhotoArticleIndexeur { get; }
     public IPhotoSearchCandidateProvider PhotoSearchCandidates { get; }
     public IServiceVocalNaya ServiceVocalNaya { get; }
     public ICaptureMicrophone CaptureMicrophone { get; }
@@ -104,11 +105,6 @@ public sealed class FreshCareAppServices : IDisposable
         TarifService = new TarifService(RepoTarifs, auditCallback);
         PressingService = new PressingService(RepoCommandes, RepoClients, auditCallback);
 
-        // Module 3 services
-        AtelierService = new AtelierService(RepoCommandes, RepoIncidents, AuditService);
-        IncidentService = new IncidentService(RepoIncidents, AuditService);
-        RessourcesService = new RessourcesService(RepoMachines, RepoConsommables, RepoMouvementsConsommables, AuditService);
-
         // Module 4
         RepoPaiements = new PaiementRepositoryMySql(factory);
         RepoMouvementsCaisse = new MouvementCaisseRepositoryMySql(factory);
@@ -122,6 +118,11 @@ public sealed class FreshCareAppServices : IDisposable
         DashboardService = new DashboardService(RepoClients, RepoCommandes, RepoPaiements, RepoIncidents, RepoConsommables, RepoMachines, RepoTarifs);
         VerificationQrService = new VerificationQrService(SignatureHmac, RepoCommandes, RepoPaiements, RepoClients, AuditService);
 
+        // Module 3 services (branchés avec RepoClients + NotificateurEmail pour e-mail auto Prête & fidélité RG-04)
+        AtelierService = new AtelierService(RepoCommandes, RepoIncidents, AuditService, RepoClients, NotificateurEmail);
+        IncidentService = new IncidentService(RepoIncidents, AuditService);
+        RessourcesService = new RessourcesService(RepoMachines, RepoConsommables, RepoMouvementsConsommables, AuditService);
+
         // Module 5
         var auditSink = new AuditMySqlSink(persistenceFactory);
         NayaAuditSink = auditSink;
@@ -129,6 +130,9 @@ public sealed class FreshCareAppServices : IDisposable
         ServiceVision = new ServiceVisionHybride(
             new MoteurVisionLocal(),
             _gemini is null ? null : new MoteurGeminiCloud(_gemini));
+        PhotoArticleIndexeur = new PhotoArticleService(
+            new PhotoArticleMySqlRepository(persistenceFactory),
+            ServiceVision);
         LivraisonService = new LivraisonService(
             new LivraisonMySqlRepository(persistenceFactory),
             new EmployeActiviteMySqlProvider(persistenceFactory),

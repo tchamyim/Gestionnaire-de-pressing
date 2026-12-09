@@ -4,6 +4,7 @@ using System.Windows.Input;
 using FreshCare.App.Services;
 using FreshCare.App.ViewModels;
 using FreshCare.Core.Modele.Clients;
+using FreshCare.Core.Services;
 
 namespace FreshCare.App.Views;
 
@@ -12,24 +13,31 @@ namespace FreshCare.App.Views;
 /// </summary>
 public partial class ClientsView : UserControl
 {
+    private readonly ClientService _clientService;
     public ClientsViewModel ViewModel { get; }
 
-    /// <summary>
-    /// Événement déclenché lorsque l'utilisateur souhaite ouvrir la fiche détaillée d'un client.
-    /// </summary>
     public event Action<Client>? OuvrirFicheClientDemandee;
 
-    public ClientsView()
+    public ClientsView() : this(DemoAppContext.Instance.ClientService)
+    {
+    }
+
+    public ClientsView(ClientService clientService)
     {
         InitializeComponent();
-        ViewModel = new ClientsViewModel(DemoAppContext.Instance.ClientService);
+        _clientService = clientService;
+        ViewModel = new ClientsViewModel(_clientService);
         DataContext = ViewModel;
-        Loaded += async (_, _) => await ViewModel.ChargerClientsAsync();
+        Loaded += async (_, _) =>
+        {
+            try { await ViewModel.ChargerClientsAsync(); }
+            catch (Exception ex) { ViewModel.DefinirMessage($"Impossible de charger les clients : {ex.Message}", erreur: true); }
+        };
     }
 
     private async void BtnNouveauClient_Click(object sender, RoutedEventArgs e)
     {
-        var dialog = new ClientDialog(DemoAppContext.Instance.ClientService)
+        var dialog = new ClientDialog(_clientService)
         {
             Owner = Window.GetWindow(this)
         };
@@ -37,7 +45,7 @@ public partial class ClientsView : UserControl
         if (dialog.ShowDialog() == true)
         {
             await ViewModel.ChargerClientsAsync();
-            ViewModel.DefinirMessage("Nouveau client enregistré avec succès.", erreur: false);
+            ViewModel.DefinirMessage("Nouveau client enregistré dans la base MySQL avec succès.", erreur: false);
         }
     }
 
@@ -45,11 +53,11 @@ public partial class ClientsView : UserControl
     {
         if (ViewModel.ClientSelectionne is null)
         {
-            ViewModel.DefinirMessage("Sélectionnez d'abord un client à modifier.", erreur: true);
+            ViewModel.DefinirMessage("Sélectionnez d'abord un client dans le tableau avant de cliquer sur Modifier.", erreur: true);
             return;
         }
 
-        var dialog = new ClientDialog(DemoAppContext.Instance.ClientService, ViewModel.ClientSelectionne.Client)
+        var dialog = new ClientDialog(_clientService, ViewModel.ClientSelectionne.Client)
         {
             Owner = Window.GetWindow(this)
         };
@@ -57,14 +65,11 @@ public partial class ClientsView : UserControl
         if (dialog.ShowDialog() == true)
         {
             await ViewModel.ChargerClientsAsync();
-            ViewModel.DefinirMessage("Fiche client mise à jour.", erreur: false);
+            ViewModel.DefinirMessage("Fiche client mise à jour avec succès.", erreur: false);
         }
     }
 
-    private void BtnVoirFiche_Click(object sender, RoutedEventArgs e)
-    {
-        OuvrirFicheSelectionnee();
-    }
+    private void BtnVoirFiche_Click(object sender, RoutedEventArgs e) => OuvrirFicheSelectionnee();
 
     private void ClientsGrid_MouseDoubleClick(object sender, MouseButtonEventArgs e)
     {
@@ -76,7 +81,7 @@ public partial class ClientsView : UserControl
     {
         if (ViewModel.ClientSelectionne is null)
         {
-            ViewModel.DefinirMessage("Sélectionnez un client pour afficher sa fiche complète.", erreur: true);
+            ViewModel.DefinirMessage("Sélectionnez un client dans la liste pour ouvrir sa fiche détaillée.", erreur: true);
             return;
         }
 
@@ -89,11 +94,13 @@ public partial class ClientsView : UserControl
         var fenetre = new Window
         {
             Title = $"Fiche client — {ViewModel.ClientSelectionne.NomComplet}",
-            Width = 960,
-            Height = 640,
+            Width = 920,
+            Height = 620,
+            MinWidth = 680,
+            MinHeight = 480,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
             Owner = Window.GetWindow(this),
-            Content = new ClientDetailsView(ViewModel.ClientSelectionne.Client)
+            Content = new ClientDetailsView(ViewModel.ClientSelectionne.Client, _clientService)
         };
         fenetre.ShowDialog();
     }
@@ -102,7 +109,7 @@ public partial class ClientsView : UserControl
     {
         if (ViewModel.ClientSelectionne is null)
         {
-            ViewModel.DefinirMessage("Sélectionnez un client à supprimer.", erreur: true);
+            ViewModel.DefinirMessage("Sélectionnez d'abord un client dans la liste avant de supprimer.", erreur: true);
             return;
         }
 
@@ -113,8 +120,6 @@ public partial class ClientsView : UserControl
             MessageBoxImage.Warning);
 
         if (confirmation == MessageBoxResult.Yes)
-        {
             await ViewModel.SupprimerSelectionAsync();
-        }
     }
 }

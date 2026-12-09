@@ -16,6 +16,15 @@ public partial class QualityCheckDialog : Window
         InitializeComponent();
         _commande = commande; _service = service; _employe = employe;
         TxtCommande.Text = $"Ticket {commande.Numero} · étape actuelle : {commande.Statut}";
+        Loaded += async (_, _) =>
+        {
+            try
+            {
+                if (string.IsNullOrWhiteSpace(TxtCintre.Text))
+                    TxtCintre.Text = await _service.SuggererProchainCintreAsync();
+            }
+            catch { /* laisse l'utilisateur saisir manuellement */ }
+        };
     }
 
     private async void Confirmer_Click(object sender, RoutedEventArgs e)
