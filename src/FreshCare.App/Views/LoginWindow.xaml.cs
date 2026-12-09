@@ -10,13 +10,22 @@ public partial class LoginWindow : Window
     private readonly AuthService _authService;
 
     public Employe? EmployeConnecte { get; private set; }
+    public bool ChangementServeurDemande { get; private set; }
 
-    public LoginWindow(AuthService authService, string texteLicence)
+    public LoginWindow(AuthService authService, string texteLicence, string? serveurActuel = null)
     {
         InitializeComponent();
         _authService = authService;
         TxtInfoLicence.Text = texteLicence;
+        TxtServeurActuel.Text = $"Serveur : {(string.IsNullOrWhiteSpace(serveurActuel) ? "local" : serveurActuel)}";
         TxtLogin.Focus();
+    }
+
+    private void BtnChangerServeur_Click(object sender, RoutedEventArgs e)
+    {
+        ChangementServeurDemande = true;
+        DialogResult = false;
+        Close();
     }
 
     private async void BtnConnexion_Click(object sender, RoutedEventArgs e)
@@ -43,7 +52,7 @@ public partial class LoginWindow : Window
         }
         catch (Exception ex)
         {
-            AfficherErreur($"Erreur de connexion MySQL : {ex.Message}");
+            AfficherErreur($"Connexion au serveur impossible : {ex.Message}");
         }
         finally
         {

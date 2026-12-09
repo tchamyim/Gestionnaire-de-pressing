@@ -77,8 +77,15 @@
                 <Button x:Name="BtnConnexion" Content="Se connecter" Style="{StaticResource PrimaryButton}"
                         Height="42" IsDefault="True" Click="BtnConnexion_Click" />
 
+                <DockPanel Margin="0,14,0,0">
+                    <TextBlock x:Name="TxtServeurActuel" Text="Poste connecté : localhost" FontSize="11"
+                               Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" />
+                    <Button DockPanel.Dock="Right" Content="⚙ Changer de serveur" Style="{StaticResource OutlineButton}"
+                            Padding="10,5" FontSize="11" Click="BtnChangerServeur_Click" />
+                </DockPanel>
+
                 <TextBlock Text="Besoin d'accès ou mot de passe oublié ? Contactez le responsable de votre établissement."
-                           FontSize="10.5" Foreground="{StaticResource MutedBrush}" Margin="0,16,0,0" TextWrapping="Wrap" />
+                           FontSize="10.5" Foreground="{StaticResource MutedBrush}" Margin="0,12,0,0" TextWrapping="Wrap" />
             </StackPanel>
 
             <TextBlock Text="© 2026 Fresh &amp; Care · Yaoundé · Tous droits réservés" FontSize="10"
