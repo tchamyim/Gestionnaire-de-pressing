@@ -9,21 +9,31 @@ namespace FreshCare.App;
 /// </summary>
 public static class PortailCommercialHelper
 {
+    public const string UrlPortailOfficiel = "https://luxury-platypus-4461ff.netlify.app/";
+
     public static void OuvrirPortail(string? ancre = null)
     {
         try
         {
+            var suffixe = string.IsNullOrWhiteSpace(ancre) ? "" : $"#{ancre}";
+
+            // 1. Ouvre d'abord le vrai site web en ligne (Netlify) si Internet est disponible
+            if (System.Net.NetworkInformation.NetworkInterface.GetIsNetworkAvailable())
+            {
+                Process.Start(new ProcessStartInfo(UrlPortailOfficiel + suffixe) { UseShellExecute = true });
+                return;
+            }
+
+            // 2. Secours hors-ligne : ouvre le portail local s'il est présent sur le poste
             var cheminLocal = TrouverPortailLocal();
             if (cheminLocal is not null)
             {
-                var uri = new Uri(cheminLocal).AbsoluteUri + (string.IsNullOrWhiteSpace(ancre) ? "" : $"#{ancre}");
+                var uri = new Uri(cheminLocal).AbsoluteUri + suffixe;
                 Process.Start(new ProcessStartInfo(uri) { UseShellExecute = true });
                 return;
             }
 
-            MessageBox.Show(
-                "Le portail commercial Fresh & Care est disponible dans le dossier Portail_Commercial_FreshCare\\index.html.",
-                "Portail Fresh & Care", MessageBoxButton.OK, MessageBoxImage.Information);
+            Process.Start(new ProcessStartInfo(UrlPortailOfficiel + suffixe) { UseShellExecute = true });
         }
         catch (Exception ex)
         {
