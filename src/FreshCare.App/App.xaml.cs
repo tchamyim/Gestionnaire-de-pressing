@@ -65,9 +65,11 @@ public partial class App : Application
                 return;
             }
 
-            // 4. Ouvrir la fenêtre principale unifiée (5 modules + Paramètres) filtrée selon le rôle
+            // 4. Ouvrir la fenêtre principale unifiée (5 modules + Paramètres) filtrée selon le rôle ET le forfait de licence
+            var forfaitActif = Core.Services.LicenceB2BHelper.DeterminerForfait(
+                etatLicence.LicenceActive?.CleActivation, etatLicence.EstEssai);
             var main = new MainWindow();
-            main.InitialiserSession(loginWin.EmployeConnecte, etatLicence.Message, _services);
+            main.InitialiserSession(loginWin.EmployeConnecte, etatLicence.Message, _services, forfaitActif);
             MainWindow = main;
             ShutdownMode = ShutdownMode.OnMainWindowClose;
             main.Show();

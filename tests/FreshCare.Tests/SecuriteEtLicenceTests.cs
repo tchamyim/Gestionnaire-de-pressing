@@ -141,4 +141,28 @@ public class SecuriteEtLicenceTests
         await service.ActiverCleAsync(cleSignee, "POSTE-ENTREPRISE-1");
         await Assert.ThrowsAsync<CleLicenceInvalideException>(() => service.ActiverCleAsync(cleSignee, "POSTE-ENTREPRISE-2"));
     }
+
+    [Fact]
+    public void Forfaits_StarterBloqueModulesAvances_ProEtEntrepriseDebloquentTout()
+    {
+        var cleStarter = LicenceB2BHelper.GenererCertificatSigne("Pressing Lite", "M0126000111A", 2, DateTime.Today.AddDays(365), ForfaitLicence.Starter);
+        var clePro = LicenceB2BHelper.GenererCertificatSigne("Pressing Pro", "M0126000222B", 5, DateTime.Today.AddDays(365), ForfaitLicence.Pro);
+
+        Assert.Equal(ForfaitLicence.Starter, LicenceB2BHelper.DeterminerForfait(cleStarter, estEssai: false));
+        Assert.Equal(ForfaitLicence.Pro, LicenceB2BHelper.DeterminerForfait(clePro, estEssai: false));
+
+        // Starter autorise Clients/Atelier/Caisse mais refuse PhotoSearch, Livraisons, Stocks et Naya
+        Assert.True(LicenceB2BHelper.AutoriseModule(ForfaitLicence.Starter, "Clients"));
+        Assert.True(LicenceB2BHelper.AutoriseModule(ForfaitLicence.Starter, "Atelier"));
+        Assert.False(LicenceB2BHelper.AutoriseModule(ForfaitLicence.Starter, "PhotoSearch"));
+        Assert.False(LicenceB2BHelper.AutoriseModule(ForfaitLicence.Starter, "Livraisons"));
+        Assert.False(LicenceB2BHelper.AutoriseModule(ForfaitLicence.Starter, "Stocks"));
+        Assert.False(LicenceB2BHelper.AutoriseModule(ForfaitLicence.Starter, "Naya"));
+
+        // Pro débloque tout
+        Assert.True(LicenceB2BHelper.AutoriseModule(ForfaitLicence.Pro, "PhotoSearch"));
+        Assert.True(LicenceB2BHelper.AutoriseModule(ForfaitLicence.Pro, "Livraisons"));
+        Assert.True(LicenceB2BHelper.AutoriseModule(ForfaitLicence.Pro, "Stocks"));
+        Assert.True(LicenceB2BHelper.AutoriseModule(ForfaitLicence.Pro, "Naya"));
+    }
 }

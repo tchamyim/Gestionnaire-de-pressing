@@ -48,6 +48,11 @@ public partial class LicenceWindow : Window
         }
     }
 
+    private void BtnOuvrirPortail_Click(object sender, RoutedEventArgs e)
+    {
+        PortailCommercialHelper.OuvrirPortail("tarifs");
+    }
+
     private void BtnQuitter_Click(object sender, RoutedEventArgs e)
     {
         DialogResult = false;

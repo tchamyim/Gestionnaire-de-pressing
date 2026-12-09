@@ -72,8 +72,8 @@ public sealed partial class LicenceService(
 
             var restePro = licencePro.TempsRestant(maintenant);
             var libelleEntreprise = LicenceB2BHelper.EssayerVerifierCertificat(licencePro.CleActivation, out var cert) && cert is not null
-                ? $"{cert.NomEntreprise} ({cert.MaxPostes} postes)"
-                : $"Licence active ({licencePro.MaxPostes} postes)";
+                ? $"{cert.Forfait} · {cert.NomEntreprise} ({cert.MaxPostes} postes)"
+                : $"Pro · Licence active ({licencePro.MaxPostes} postes)";
             return new EtatLicence(true, false, restePro, $"{libelleEntreprise} · jusqu'au {licencePro.DateExpiration:dd/MM/yyyy}", licencePro);
         }
 

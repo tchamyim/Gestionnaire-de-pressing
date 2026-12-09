@@ -3,7 +3,16 @@ using System.Text;
 
 namespace FreshCare.Core.Services;
 
+public enum ForfaitLicence
+{
+    Essai,
+    Starter,
+    Pro,
+    Entreprise
+}
+
 public sealed record CertificatLicenceEntreprise(
+    ForfaitLicence Forfait,
     string NomEntreprise,
     string Niu,
     int MaxPostes,
@@ -12,8 +21,8 @@ public sealed record CertificatLicenceEntreprise(
 
 /// <summary>
 /// Moteur cryptographique de licences B2B Fresh &amp; Care (HMAC-SHA256) :
-/// génère et vérifie des clés signées contenant NomEntreprise, NIU, MaxPostes et DateExpiration.
-/// Toute altération d'un seul caractère invalide immédiatement la signature.
+/// encode le forfait réel (STR=Starter, PRO=Pro, ENT=Entreprise), le nom du pressing, le NIU,
+/// le quota de postes et la date d'expiration. Toute altération invalide la signature.
 /// </summary>
 public static class LicenceB2BHelper
 {
@@ -26,7 +35,40 @@ public static class LicenceB2BHelper
         return $"POSTE-{Environment.MachineName}-{hash}";
     }
 
-    public static string GenererCertificatSigne(string nomEntreprise, string niu, int maxPostes, DateTime dateExpiration)
+    public static string CodeForfait(ForfaitLicence forfait) => forfait switch
+    {
+        ForfaitLicence.Starter => "STR",
+        ForfaitLicence.Pro => "PRO",
+        _ => "ENT"
+    };
+
+    public static ForfaitLicence DeterminerForfait(string? cleActivation, bool estEssai)
+    {
+        if (estEssai) return ForfaitLicence.Essai;
+        if (!string.IsNullOrWhiteSpace(cleActivation) && EssayerVerifierCertificat(cleActivation, out var cert) && cert is not null)
+            return cert.Forfait;
+        return ForfaitLicence.Pro;
+    }
+
+    /// <summary>
+    /// Vérifie si un module donné est inclus dans le forfait actif.
+    /// Starter : gestion boutique de base (Clients, Dépôts, Atelier, Tarifs, Caisse Z, PDF/QR, Incidents, Employés, Audit).
+    /// Pro &amp; Entreprise &amp; Essai : tout débloqué (y compris Recherche Photo IA, Livraisons, Machines &amp; Stocks, Naya).
+    /// </summary>
+    public static bool AutoriseModule(ForfaitLicence forfait, string codeModule)
+    {
+        if (forfait is ForfaitLicence.Essai or ForfaitLicence.Pro or ForfaitLicence.Entreprise)
+            return true;
+
+        return codeModule is not ("PhotoSearch" or "Livraisons" or "Stocks" or "Naya");
+    }
+
+    public static string GenererCertificatSigne(
+        string nomEntreprise,
+        string niu,
+        int maxPostes,
+        DateTime dateExpiration,
+        ForfaitLicence forfait = ForfaitLicence.Entreprise)
     {
         var nomPropre = (nomEntreprise ?? "").Trim().Replace("|", "-");
         if (nomPropre.Length > 16) nomPropre = nomPropre[..16].Trim();
@@ -39,7 +81,8 @@ public static class LicenceB2BHelper
         if (maxPostes < 1 || maxPostes > 100)
             throw new ArgumentOutOfRangeException(nameof(maxPostes), "Le nombre de postes autorisés doit être compris entre 1 et 100.");
 
-        var payload = $"FCARE-ENT|{nomPropre}|{niuPropre}|{maxPostes}|{dateExpiration:yyyyMMdd}";
+        var prefixe = $"FCARE-{CodeForfait(forfait)}";
+        var payload = $"{prefixe}|{nomPropre}|{niuPropre}|{maxPostes}|{dateExpiration:yyyyMMdd}";
         var sig = CalculerSignature(payload);
         return $"{payload}|{sig}";
     }
@@ -49,8 +92,15 @@ public static class LicenceB2BHelper
         certificat = null;
         if (string.IsNullOrWhiteSpace(cle)) return false;
         var morceaux = cle.Trim().Split('|');
-        if (morceaux.Length != 6 || !morceaux[0].Equals("FCARE-ENT", StringComparison.OrdinalIgnoreCase))
+        if (morceaux.Length != 6)
             return false;
+
+        var prefixe = morceaux[0].Trim().ToUpperInvariant();
+        ForfaitLicence forfait;
+        if (prefixe == "FCARE-STR") forfait = ForfaitLicence.Starter;
+        else if (prefixe == "FCARE-PRO") forfait = ForfaitLicence.Pro;
+        else if (prefixe == "FCARE-ENT") forfait = ForfaitLicence.Entreprise;
+        else return false;
 
         var payload = string.Join('|', morceaux[..5]);
         var sigAttendue = CalculerSignature(payload);
@@ -64,7 +114,7 @@ public static class LicenceB2BHelper
         if (!DateTime.TryParseExact(morceaux[4], "yyyyMMdd", null, System.Globalization.DateTimeStyles.None, out var dateExp))
             return false;
 
-        certificat = new CertificatLicenceEntreprise(morceaux[1], morceaux[2], maxPostes, dateExp.Date.AddHours(23).AddMinutes(59), cle.Trim());
+        certificat = new CertificatLicenceEntreprise(forfait, morceaux[1], morceaux[2], maxPostes, dateExp.Date.AddHours(23).AddMinutes(59), cle.Trim());
         return true;
     }
 

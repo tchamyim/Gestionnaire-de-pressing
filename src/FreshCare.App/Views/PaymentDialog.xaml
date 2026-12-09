@@ -12,7 +12,8 @@
         mc:Ignorable="d"
         d:DataContext="{d:DesignInstance Type=vm:PaiementViewModel}"
         Title="Encaissement — Fresh &amp; Care"
-        Width="540" SizeToContent="Height" ResizeMode="NoResize"
+        Icon="pack://application:,,,/Assets/FreshCare.ico"
+        Width="540" SizeToContent="Height" ResizeMode="CanResize"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
         Background="#F4F7FA" FontFamily="Segoe UI">
 
